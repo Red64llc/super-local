@@ -67,7 +67,8 @@ The worst case includes storage and half an hour for a slow delete, at prices re
 ## Quick start
 
 You need a Mac, Linux or Windows with WSL, plus [uv](https://docs.astral.sh/uv/getting-started/installation/),
-[Terraform](https://developer.hashicorp.com/terraform/install) 1.6 or newer, and an SSH client.
+[Terraform](https://developer.hashicorp.com/terraform/install) 1.12 or newer, and an SSH client.
+With Homebrew, use `brew install hashicorp/tap/terraform`, because Homebrew's own package is no longer updated.
 
 **See what a test would cost.** This is free and needs no account:
 

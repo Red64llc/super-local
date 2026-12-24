@@ -7,12 +7,21 @@ what exists, by name, and deletes leftovers. Every resource is named superlocal-
 import json
 import os
 import re
+import shutil
+import ssl
+import subprocess
 import time
 import urllib.error
 import urllib.request
 
-from .guard import load
+import certifi
 
+from .guard import Refused, load
+
+# Some Pythons on a Mac come without any certificates, so bring a list. The system's own still count too.
+TLS = ssl.create_default_context()
+TLS.load_verify_locations(certifi.where())
+TERRAFORM = (1, 12)  # also in terraform/*/main.tf. 1.11.2 cannot read the signing key of Runpod's provider.
 PREFIX = "superlocal-"
 NAME = re.compile(r"^superlocal-(\d{10})-([a-z0-9]+)")
 
@@ -28,7 +37,7 @@ def call(method, url, headers, body=None):
         url, data, {"Content-Type": "application/json", "User-Agent": "super-local", **headers}, method=method
     )
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with urllib.request.urlopen(request, timeout=60, context=TLS) as response:
             text = response.read()
             return json.loads(text) if text else None
     except urllib.error.HTTPError as error:
@@ -171,3 +180,46 @@ systemd-run --unit=time-limit --on-active={seconds:.0f} --timer-property=Accurac
 
 
 ALL = {"runpod": Runpod, "scaleway": Scaleway}
+
+
+def preflight(provider, image):
+    """Find what would stop a run while that is still free: before anything is rented."""
+    for variable in ALL[provider].needs:
+        if not os.environ.get(variable):
+            raise Refused(f"{variable} is not set. Put it in a file named .env, see .env.example.")
+    for program in ("terraform", "ssh", "ssh-keygen"):
+        if not shutil.which(program):
+            raise Refused(f"{program} is not installed, or not on your PATH. See the README.")
+    version = terraform_version()
+    if tuple(int(n) for n in version.split(".")[:2]) < TERRAFORM:
+        raise Refused(
+            f"Your Terraform is {version}, but {'.'.join(map(str, TERRAFORM))} or newer is needed. On a Mac with "
+            "Homebrew: brew uninstall terraform; brew install hashicorp/tap/terraform. Homebrew's own package is no longer updated."
+        )
+    try:
+        ALL[provider]().list()
+    except (RuntimeError, OSError) as error:
+        raise Refused(f"{provider} cannot be reached with your key: {error}") from None
+    try:
+        find_image(image)
+    except (RuntimeError, OSError) as error:
+        raise Refused(f"The machine could not download {image}. Is the package public? {error}") from None
+
+
+def terraform_version():
+    done = subprocess.run(["terraform", "version", "-json"], capture_output=True, text=True, timeout=60)
+    if done.returncode:
+        raise Refused(f"terraform version failed: {done.stderr.strip()[-1000:]}")
+    return json.loads(done.stdout)["terraform_version"]
+
+
+def find_image(image):
+    """Ask the registry for an image the way a rented machine does: without an account. Raises if it is refused."""
+    registry, _, rest = image.partition("/")
+    path, _, version = rest.partition("@") if "@" in rest else rest.rpartition(":")
+    name = path.partition(":")[0]
+    token = call("GET", f"https://{registry}/token?scope=repository:{name}:pull", {})["token"]
+    kinds = "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.v2+json"
+    accept = f"{kinds}, application/vnd.oci.image.manifest.v1+json"
+    url = f"https://{registry}/v2/{name}/manifests/{version}"
+    call("GET", url, {"Authorization": f"Bearer {token}", "Accept": accept})

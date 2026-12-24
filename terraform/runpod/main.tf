@@ -1,6 +1,6 @@
 # A Runpod pod is a container, not a machine: only SSH and the model server can be locked down here.
 terraform {
-  required_version = ">= 1.6"
+  required_version = ">= 1.12"
   required_providers {
     runpod = {
       source  = "runpod/runpod"

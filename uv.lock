@@ -2285,6 +2285,7 @@ source = { editable = "." }
 dependencies = [
     { name = "ansible-core", version = "2.21.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
     { name = "ansible-core", version = "2.22.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "certifi" },
     { name = "evalscope", extra = ["perf"] },
     { name = "python-dotenv" },
 ]
@@ -2300,6 +2301,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "ansible-core", specifier = "~=2.20" },
+    { name = "certifi" },
     { name = "evalscope", extras = ["perf"], specifier = "~=1.16.0" },
     { name = "python-dotenv", specifier = ">=1.0" },
 ]

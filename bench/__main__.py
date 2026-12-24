@@ -30,6 +30,8 @@ def cmd_plan(args):
 
 def cmd_run(args):
     workloads = {name: guard.pick("workloads", name) for name in args.workloads}
+    config = guard.configuration(args.configs[0])
+    providers.preflight(config["machine"]["provider"], guard.pick("engines", config["engine"])["image"])
     stack = Stack.create(args.configs, args.hours, args.ssh_from)
     print(
         f"Run {stack.info['run']}: worst case ${guard.ledger()[stack.info['run']]:.2f}, stops by "
@@ -50,6 +52,8 @@ def cmd_run(args):
                 failure = error
     except (Exception, KeyboardInterrupt) as error:
         failure = error
+        # Now, not after the delete: that can take minutes, and fail with an error of its own.
+        print(f"The run stopped: {str(error) or type(error).__name__}", flush=True)
     finally:
         with no_interrupts():
             print("Deleting the machine.", flush=True)
@@ -143,12 +147,16 @@ def cmd_down(args):
 
 
 def cmd_check(args):
-    """Exit with an error if any benchmark resource exists. With --delete-expired, remove those past their time limit."""
+    """Exit with an error if any benchmark resource exists. With --delete-expired, remove those past their time limit.
+
+    Without provider names, providers that have no key in .env are skipped."""
     found = failed = False
-    for name in args.providers:
+    skipped = []
+    for name in args.providers or providers.ALL:
         needs = providers.ALL[name].needs
-        if args.skip_missing and not all(os.environ.get(v) for v in needs):
-            print(f"{name}: skipped, no credentials")
+        if not args.providers and not all(os.environ.get(v) for v in needs):
+            print(f"{name}: skipped, no key in .env")
+            skipped.append(name)
             continue
         if args.delete_expired:
             try:
@@ -168,6 +176,8 @@ def cmd_check(args):
         found |= bool(left)
         if not left:
             print(f"{name}: nothing running")
+    if len(skipped) == len(providers.ALL):
+        raise guard.Refused("There is no provider key to check with. Put one in a file named .env, see .env.example.")
     return 1 if failed or (found and not args.delete_expired) else 0
 
 
@@ -207,9 +217,8 @@ def main():
             c.add_argument("--workloads", nargs="+", default=names)
     add("down", cmd_down, "delete the machines of interrupted runs")
     c = add("check", cmd_check, "ask the providers whether anything is still running")
-    c.add_argument("providers", nargs="*", default=list(providers.ALL))
+    c.add_argument("providers", nargs="*", help="default: every provider you have a key for")
     c.add_argument("--delete-expired", action="store_true")
-    c.add_argument("--skip-missing", action="store_true", help="skip providers without credentials")
     c = add("catalog", cmd_catalog, "list a provider's machine types and prices")
     c.add_argument("provider", choices=["scaleway"])
     add("report", cmd_report, "rebuild the comparison report")
@@ -232,7 +241,7 @@ def main():
     except KeyboardInterrupt:
         print("Stopped.", file=sys.stderr)
         return 130
-    except (RuntimeError, TimeoutError, subprocess.SubprocessError) as error:
+    except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         print(f"Failed: {error}", file=sys.stderr)
         return 1
 

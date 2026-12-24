@@ -6,6 +6,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+if sys.argv[1] == "version":
+    print('{"terraform_version": "1.12.0"}')
+    sys.exit()
 folder, command, *options = sys.argv[1:]
 option = dict(o.split("=", 1) for o in options if "=" in o)
 if command == "apply":
