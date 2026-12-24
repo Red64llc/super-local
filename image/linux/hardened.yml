@@ -1,0 +1,141 @@
+# Turns Ubuntu's minimal cloud image into a hardened GPU server. Runs once, when GitHub builds the image.
+- name: Build the hardened image
+  hosts: all
+  become: true
+  gather_facts: false # not before it answers
+  vars:
+    nvidia_branch: 595-server # Ubuntu's own signed packages. CUDA 13.2, which our vLLM needs, asks for 595.71 or newer
+    container_toolkit: 1.20.1-1
+    os_auditd_enabled: true
+    os_user_pw_ageing: false # nobody has a password, and an expired account would lock the key out too
+    os_filesystem_whitelist: [vfat] # the boot partition
+    sysctl_overwrite:
+      net.ipv4.ip_forward: 1 # Docker
+    ssh_server_ports: ["2222"]
+    ssh_permit_root_login: without-password # with a key only
+    ssh_allow_tcp_forwarding: local # the model server listens on the machine itself and is reached through SSH
+    ssh_max_auth_retries: 3
+    sftp_enabled: false
+    ssh_client_hardening: false
+  pre_tasks:
+    - name: Wait for the machine to start
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+    - name: Read what kind of system it is
+      ansible.builtin.setup:
+
+    - name: Wait for the first boot to finish
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: Install every update
+      ansible.builtin.apt:
+        upgrade: dist
+        update_cache: true
+        lock_timeout: 300
+
+    - name: Install the firewall, automatic security updates, system logs and Docker
+      ansible.builtin.apt:
+        name: [ufw, unattended-upgrades, rsyslog, docker.io, curl, ca-certificates]
+        install_recommends: false
+
+    - name: Install the GPU driver, without anything for screens
+      ansible.builtin.apt:
+        name:
+          - linux-modules-nvidia-{{ nvidia_branch }}-open-generic
+          - nvidia-headless-no-dkms-{{ nvidia_branch }}-open
+          - nvidia-utils-{{ nvidia_branch }}
+        install_recommends: false
+
+    - name: Trust NVIDIA's package key
+      ansible.builtin.get_url:
+        url: https://nvidia.github.io/libnvidia-container/gpgkey
+        dest: /etc/apt/keyrings/nvidia.asc
+        mode: "0644"
+
+    - name: Add NVIDIA's packages for containers
+      ansible.builtin.apt_repository:
+        repo: deb [signed-by=/etc/apt/keyrings/nvidia.asc] https://nvidia.github.io/libnvidia-container/stable/deb/amd64 /
+        filename: nvidia
+
+    - name: Let containers use the GPU
+      ansible.builtin.apt:
+        name:
+          - nvidia-container-toolkit={{ container_toolkit }}
+          - nvidia-container-toolkit-base={{ container_toolkit }}
+          - libnvidia-container-tools={{ container_toolkit }}
+          - libnvidia-container1={{ container_toolkit }}
+        install_recommends: false
+
+    - name: Tell Docker about it
+      ansible.builtin.command: nvidia-ctk runtime configure --runtime=docker
+      args:
+        creates: /etc/docker/daemon.json
+
+    - name: Remove what a server for one job does not need
+      ansible.builtin.apt:
+        name: [snapd, apport, avahi-daemon, telnet, ftp, rsync, landscape-common, ubuntu-pro-client]
+        state: absent
+        purge: true
+        autoremove: true
+
+  roles:
+    - devsec.hardening.os_hardening
+    - devsec.hardening.ssh_hardening
+
+  tasks:
+    - name: Install security updates only, and leave out what would break the GPU without a restart
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/60-super-local
+        mode: "0644"
+        content: |
+          Unattended-Upgrade::Allowed-Origins {
+            "${distro_id}:${distro_codename}-security";
+          };
+          Unattended-Upgrade::Package-Blacklist {
+            "nvidia";
+            "libnvidia";
+            "linux-";
+            "docker";
+            "containerd";
+          };
+          Unattended-Upgrade::Automatic-Reboot "false";
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+
+    # Scaleway's instructions for its L40S machines
+    - name: Let the kernel find the memory of large GPUs
+      ansible.builtin.copy:
+        dest: /etc/default/grub.d/90-gpu.cfg
+        mode: "0644"
+        content: GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX pci=realloc"
+
+    - name: Apply the boot settings
+      ansible.builtin.command: update-grub
+      changed_when: true
+
+    - name: Block all incoming traffic except SSH
+      ansible.builtin.command: "{{ item }}"
+      changed_when: true
+      loop:
+        - ufw default deny incoming
+        - ufw allow 2222/tcp
+        - ufw --force enable
+
+    - name: Restart what the roles changed, while SSH still has its keys
+      ansible.builtin.meta: flush_handlers
+
+    # Then it switches itself off. The machine cannot be reached again with the key that built it.
+    - name: Remove everything that belongs to this one machine
+      ansible.builtin.shell: |
+        set -eu
+        passwd --lock root
+        apt-get clean
+        rm -rf /var/lib/apt/lists/* /root/.ansible /home/*/.ansible /etc/ssh/ssh_host_*
+        rm -f /etc/netplan/50-cloud-init.yaml /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys
+        cloud-init clean --logs --seed --machine-id
+        fstrim --all
+        systemd-run --on-active=5 systemctl poweroff
+      changed_when: true

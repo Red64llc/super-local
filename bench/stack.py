@@ -13,16 +13,21 @@ import subprocess
 import time
 import urllib.request
 
-from . import engines, guard, providers
+from . import engines, guard, linux, providers
 from .paths import ROOT, RUNS
 
 GRACE_S = 600  # the machine deletes itself this long after the run should have deleted it
-SSHD_CONFIG = ROOT / "ansible/roles/harden/templates/sshd.conf.j2"
+SSHD_CONFIG = ROOT / "terraform/runpod/sshd.conf"
+HARDENING_CHECK = ROOT / "image/linux/check.sh"
 
 # How to run {name}.sh on each kind of machine, where name is "model" or "router".
 # A pod is itself the container. A virtual machine runs the container in Docker.
+# Either way the server is a normal user, not the administrator: number 2000 in group 0, which vLLM's image is made for.
 POD = {
-    "start": ". /root/image.env; setsid bash {name}.sh > {name}.log 2>&1 < /dev/null & echo $! > {name}.pid",
+    "start": ". /root/image.env; export HOME=/models HF_HOME=/models/huggingface; install -d -o 2000 -g 0 /models; "
+    "install -o 2000 -m 400 {name}.sh /run/{name}.sh; cd /models; "
+    "setsid setpriv --reuid=2000 --regid=0 --clear-groups --no-new-privs "
+    "bash /run/{name}.sh > /root/{name}.log 2>&1 < /dev/null & echo $! > /root/{name}.pid",
     "alive": "kill -0 $(cat {name}.pid)",
     "stop": "p=$(cat {name}.pid); kill -- -$p; for i in $(seq 30); do kill -0 -- -$p || exit 0; sleep 1; done; "
     "kill -9 -- -$p; sleep 2",
@@ -30,8 +35,10 @@ POD = {
 }
 DOCKER = {
     # The host network lets the server listen on the machine itself only. Docker's published ports would bypass the firewall.
-    "start": "docker run --detach --name={name} --gpus=all --ipc=host --network=host --security-opt=no-new-privileges "
-    "--volume=models:/root --volume=$PWD/{name}.sh:/start.sh:ro --entrypoint=bash {image} /start.sh",
+    "start": "install -d -o 2000 -g 0 models; chown 2000 {name}.sh; "
+    "docker run --detach --name={name} --gpus=all --ipc=host --network=host "
+    "--user=2000:0 --cap-drop=ALL --security-opt=no-new-privileges --env=HOME=/models --env=HF_HOME=/models/huggingface "
+    "--volume=$PWD/models:/models --workdir=/models --volume=$PWD/{name}.sh:/start.sh:ro --entrypoint=bash {image} /start.sh",
     "alive": "docker inspect --format={{.State.Running}} {name} | grep -q true",
     "stop": "docker rm --force {name}",
     "log": "docker logs {name} 2>&1",
@@ -113,7 +120,7 @@ class Stack:
                 "time_limit_s": round(hours * 3600 + GRACE_S),
             }
         else:
-            variables |= {"image": machine["image"], "ssh_cidr": ssh_cidr}
+            variables |= {"image": linux.imported(), "ssh_cidr": ssh_cidr}
         write_private(folder / "vars.json", variables)
         guard.record(run, cost, f"{' '.join(names)}, reserved")
         return cls(run)
@@ -219,43 +226,23 @@ class Stack:
             self.left()
             time.sleep(5)
 
-    def ssh(self, command, text=None, check=True):
+    def ssh(self, command, text=None, check=True, timeout=120):
         options, target = self.ssh_options()
         done = subprocess.run(
-            ["ssh", *options, target, command], input=text or "", capture_output=True, text=True, timeout=120
+            ["ssh", *options, target, command], input=text or "", capture_output=True, text=True, timeout=timeout
         )
         if check and done.returncode:
             raise RuntimeError(f"A command on the machine failed: {done.stderr[-500:]}")
         return done.stdout if check else done.returncode == 0
 
     def configure(self):
-        a = self.info["address"]
-        write_private(
-            self.dir / "ansible.json",
-            {
-                "ansible_port": a["port"],
-                "ansible_user": a["user"],
-                "ansible_ssh_private_key_file": str(self.key),
-                "ansible_ssh_common_args": f"-o UserKnownHostsFile={self.dir / 'known_hosts'}",
-                "harden_ssh_allowed_cidr": self.info["ssh_cidr"],
-                "serve_image": self.info["image"],
-            },
-        )
-        with (self.dir / "ansible.log").open("w") as log:
-            subprocess.run(
-                [
-                    "ansible-playbook",
-                    "-i",
-                    f"{a['host']},",
-                    "-e",
-                    f"@{self.dir / 'ansible.json'}",
-                    ROOT / "ansible/site.yml",
-                ],
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                check=True,
-                timeout=self.left(),
-            )
+        """Our Linux image comes hardened. What is left is to admit one address only, and to check that all of it holds."""
+        port = self.info["address"]["port"]
+        self.ssh("cloud-init status --wait > /dev/null || true", timeout=600)
+        self.ssh(f"ufw allow proto tcp from {self.info['ssh_cidr']} to any port {port} && ufw delete allow {port}/tcp")
+        self.ssh("bash -s", HARDENING_CHECK.read_text())
+        self.ssh("nvidia-smi")
+        self.ssh(f"docker pull --quiet {self.info['image']}", timeout=self.left())
 
     # ---- serve ----
 
@@ -361,7 +348,7 @@ class Stack:
         self.info["cost_usd"] = cost
         self.save()
         shutil.rmtree(self.dir / ".terraform", ignore_errors=True)
-        for secret in ("vars.json", "ansible.json", "ssh_key", "terraform.tfstate", "terraform.tfstate.backup"):
+        for secret in ("vars.json", "ssh_key", "terraform.tfstate", "terraform.tfstate.backup"):
             (self.dir / secret).unlink(missing_ok=True)
         return cost
 

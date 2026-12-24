@@ -42,9 +42,10 @@ jobs:
       - run: uv sync --locked
       - run: terraform fmt -check -recursive terraform
       - run: |
-          for module in runpod scaleway; do
+          for module in runpod scaleway scaleway-image; do
             terraform -chdir=terraform/$module init -backend=false -input=false -lockfile=readonly
             terraform -chdir=terraform/$module validate
           done
-      - run: uv run ansible-lint ansible
-      - run: shellcheck --shell=bash terraform/runpod/start.sh tests/pod/engine tests/pod/ollama
+      - run: uv run ansible-galaxy collection install -r image/linux/requirements.yml
+      - run: uv run ansible-lint image/linux/hardened.yml
+      - run: shellcheck --shell=bash terraform/runpod/start.sh tests/pod/engine tests/pod/ollama image/linux/*.sh

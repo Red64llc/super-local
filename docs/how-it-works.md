@@ -7,7 +7,7 @@
 1. **Check the limits.** The worst-case cost must fit the spending limits, or nothing starts.
 2. **Rent the machine** with Terraform.
 3. **Set a time limit on the machine**, so that it does not depend on your computer.
-4. **Lock it down.** See [Security](#security).
+4. **Check that it is locked down**, and on Scaleway admit your address only. See [Security](#security).
 5. **Serve the model and measure it**, through an SSH connection.
 6. **Delete the machine**, also after an error or Ctrl-C, then ask the provider whether anything is left.
 7. **Write the result** and the report to `results/`.
@@ -21,7 +21,8 @@
 | `uv run bench check` | Free. Asks your providers whether anything is still running |
 | `uv run bench down` | Deletes what an interrupted run left behind |
 | `uv run bench report` | Rebuilds the report from the saved results |
-| `uv run bench catalog scaleway` | Free. Lists Scaleway's GPU machines, prices and images. Needs a key |
+| `uv run bench catalog scaleway` | Free. Lists Scaleway's GPU machines and prices. Needs a key |
+| `uv run bench image` | Copies [our Linux image](#the-linux-image) into your Scaleway account, needed once. Storing it costs cents a month, until `uv run bench image --delete` |
 
 Several configurations can share one rental if they use the same machine and engine:
 
@@ -32,8 +33,8 @@ uv run bench run us-l40s-qwen3.8-llamacpp-8bit us-l40s-qwen3.8-llamacpp-4bit --h
 ## Keys
 
 Copy `.env.example` to `.env` and fill in the provider you use, or set the same names as environment variables. Git ignores
-`.env`. Make a key only for this tool. At Scaleway, use a project of its own, and a key that can only manage Instances and
-Block Storage in it: [a copy of that key is placed on the rented machine](#what-stops-a-surprise-bill).
+`.env`. Make a key only for this tool. At Scaleway, use a project of its own, and a key that can only manage Instances,
+Block Storage and Object Storage in it: [a copy of that key is placed on the rented machine](#what-stops-a-surprise-bill).
 
 ## What stops a surprise bill
 
@@ -75,17 +76,32 @@ date, because this project does not test quality.
 
 ## Security
 
-- **Scaleway** (a virtual machine): SSH with keys only and from your address only, every other incoming port blocked,
-  security updates on, and the result checked.
-- **Runpod** (a container): SSH with keys only. The machine underneath belongs to Runpod and cannot be locked down from
+- **Scaleway** (a virtual machine): starts from [our hardened Linux image](#the-linux-image). SSH with keys only, on port
+  2222 and from your address only. Every other incoming port is blocked. The tool checks this before it serves a model.
+- **Runpod** (a container): SSH with keys only, on a port that Runpod picks. The machine underneath belongs to Runpod and cannot be locked down from
   here, and SSH cannot be limited to one address.
-- **Both:** the model server listens on the machine itself only, and you reach it through SSH. The disk is not encrypted
+- **Both:** the model server runs as a normal user, not the administrator. It listens on the machine itself only, and you reach it through SSH. The disk is not encrypted
   with a key of yours, and the machine can reach the internet, because it has to download the model.
 
 This is enough for a short test with made-up text. It is not a production setup, so don't send it real company data.
 
 ## Images
 
-[`image/Dockerfile`](../image/Dockerfile) adds an SSH server and the router to the official vLLM, llama.cpp and Ollama
-images. GitHub builds the result and stores it at `ghcr.io/red64llc/super-local`. The images hold no keys, models or
+[`image/Dockerfile`](../image/Dockerfile) adds an SSH server and the router to the official llama.cpp and Ollama images,
+and to [Runpod's vLLM image](https://github.com/runpod/containers), which is the official one with security updates. Both
+providers use the same images. These are not minimal: they hold everything their makers put in. GitHub builds the result and stores it at `ghcr.io/red64llc/super-local`. The images hold no keys, models or
 private data. The model is downloaded when a machine starts. Exact versions are in `config/engines.json`.
+
+### The Linux image
+
+A virtual machine also needs a system to start from. [`image/linux/`](../image/linux) builds it from Ubuntu 24.04's minimal
+image, with the [dev-sec hardening collection](https://github.com/dev-sec/ansible-collection-hardening), a firewall,
+automatic security updates, NVIDIA's driver and Docker. It has no passwords and no keys. GitHub starts each new image in a
+virtual machine, checks it from inside and outside, and stores it as a
+[release file](https://github.com/red64llc/super-local/releases). There is no GPU in that check.
+
+Scaleway can only import an image from its own storage, so each account needs a copy. `uv run bench image` downloads the
+file, checks that it is the expected one, and uploads it. Scaleway does not officially support systems of your own on GPU
+machines.
+
+The changed SSH port only means fewer automatic login attempts. The key and the firewall are what protect the machine.
