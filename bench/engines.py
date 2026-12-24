@@ -52,10 +52,12 @@ def vllm(model, args, key):
 
 
 def llama_cpp(model, args, key):
+    """The program refuses --name=value, and finds its own libraries only when it is started from their folder."""
+    parts = [part for argument in args for part in argument.split("=", 1)]
     return (
-        f"export LLAMA_API_KEY={key}\n"
-        f"exec /app/llama-server --hf-repo={shlex.quote(model['source'])} {shlex.join(args)} --no-mmproj --no-ui "
-        f"--alias={SERVED_NAME} --host=127.0.0.1 --port={PORT}\n"
+        f"cd /app\nexport LLAMA_API_KEY={key} LD_LIBRARY_PATH=/app:${{LD_LIBRARY_PATH:-}}\n"
+        f"exec /app/llama-server --hf-repo {shlex.quote(model['source'])} {shlex.join(parts)} --no-mmproj --no-ui "
+        f"--alias {SERVED_NAME} --host 127.0.0.1 --port {PORT}\n"
     )
 
 
