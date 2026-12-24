@@ -1,0 +1,51 @@
+[project]
+name = "super-local"
+version = "0.1.0"
+description = "Rent a GPU server, serve an open AI model on it, measure it, and compare configurations on cost, speed and control"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "ansible-core~=2.20",
+    "evalscope[perf]~=1.16.0",
+    "python-dotenv>=1.0",
+]
+
+[project.scripts]
+bench = "bench.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/red64llc/super-local"
+
+[dependency-groups]
+dev = [
+    "ansible-lint",
+    "pytest",
+    "pytest-cov",
+    "ruff",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["bench"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.coverage.run]
+source = ["bench"]
+omit = ["bench/perf.py"] # runs in a process of its own
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["B", "C4", "E", "F", "I", "PT", "PTH", "RET", "RUF", "SIM", "UP", "W"]
+
+[tool.ruff.lint.pycodestyle]
+max-line-length = 135 # the formatter wraps at 120, text and comments may run on a little

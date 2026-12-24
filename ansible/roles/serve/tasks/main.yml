@@ -1,0 +1,14 @@
+# Gets the machine ready to serve. The model server itself is started later, see bench/stack.py.
+- name: Check that the GPU driver works
+  ansible.builtin.command: nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
+  register: serve_gpu
+  changed_when: false
+
+- name: Show the GPU
+  ansible.builtin.debug:
+    var: serve_gpu.stdout
+
+- name: Download the engine
+  ansible.builtin.command:
+    argv: [docker, pull, --quiet, "{{ serve_image }}"]
+  changed_when: true

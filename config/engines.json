@@ -1,0 +1,23 @@
+{
+  "vllm": {
+    "image": "ghcr.io/red64llc/super-local:vllm-0.35.0-2",
+    "base": "vllm/vllm-openai:v0.35.0@sha256:2bc6605febd23ee04e059289f098f85346c403fb43c674df16279ed1aeb7d9ff",
+    "version": "0.35.0",
+    "min_cuda": "13.2",
+    "license": "Apache 2.0"
+  },
+  "llama.cpp": {
+    "image": "ghcr.io/red64llc/super-local:llama.cpp-1.2.0-2",
+    "base": "ghcr.io/ggml-org/llama.cpp:server-cuda12-v1.2.0@sha256:e1daa9daf96c9cba2bff900fe258a405a838de072004a8ea9329ea7867d4792a",
+    "version": "1.2.0",
+    "min_cuda": "12.8",
+    "license": "MIT"
+  },
+  "ollama": {
+    "image": "ghcr.io/red64llc/super-local:ollama-0.40.25-2",
+    "base": "ollama/ollama:0.40.25@sha256:151985a4d3005beb98698707ed1b55f71b891cf339c8af3e8917e63e52694931",
+    "version": "0.40.25",
+    "min_cuda": "12.8",
+    "license": "MIT"
+  }
+}

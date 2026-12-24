@@ -1,0 +1,85 @@
+- name: Require the address that may use SSH
+  ansible.builtin.assert:
+    that:
+      - harden_ssh_allowed_cidr | length > 0
+      - "'/' in harden_ssh_allowed_cidr"
+      - not harden_ssh_allowed_cidr.endswith('/0')
+    fail_msg: Set harden_ssh_allowed_cidr to your own address, for example 203.0.113.7/32.
+
+- name: Install the firewall and automatic security updates
+  ansible.builtin.apt:
+    name: [ufw, unattended-upgrades]
+    update_cache: true
+    install_recommends: false
+    lock_timeout: 300
+
+- name: Restrict SSH to keys
+  ansible.builtin.template:
+    src: sshd.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-harden.conf
+    owner: root
+    mode: "0600"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload ssh
+
+- name: Set kernel network and privacy options
+  ansible.builtin.template:
+    src: sysctl.conf.j2
+    dest: /etc/sysctl.d/90-harden.conf
+    owner: root
+    mode: "0644"
+  notify: Apply sysctl
+
+- name: Configure automatic security updates
+  ansible.builtin.template:
+    src: unattended.conf.j2
+    dest: /etc/apt/apt.conf.d/60-harden
+    owner: root
+    mode: "0644"
+
+- name: Allow SSH from one address only
+  ansible.builtin.command: ufw allow proto tcp from {{ harden_ssh_allowed_cidr }} to any port 22
+  register: harden_ufw_rule
+  changed_when: "'existing' not in harden_ufw_rule.stdout"
+
+- name: Block all other incoming traffic
+  ansible.builtin.command: ufw default deny incoming
+  changed_when: false
+
+- name: Turn the firewall on
+  ansible.builtin.command: ufw --force enable
+  changed_when: false
+
+- name: Apply changes before checking them
+  ansible.builtin.meta: flush_handlers
+
+- name: Read the settings SSH really uses
+  ansible.builtin.command: sshd -T
+  register: harden_sshd
+  changed_when: false
+
+- name: Read the firewall state
+  ansible.builtin.command: ufw status verbose
+  register: harden_ufw
+  changed_when: false
+
+- name: List ports open to the network
+  ansible.builtin.shell: >-
+    set -o pipefail;
+    ss -Hltn | awk '{print $4}' | grep -vE '^(127\.|\[::1\])' | sed 's/.*://' | sort -un
+  args:
+    executable: /bin/bash
+  register: harden_ports
+  changed_when: false
+  failed_when: harden_ports.rc not in [0, 1]
+
+- name: Check the result
+  ansible.builtin.assert:
+    that:
+      - "'passwordauthentication no' in harden_sshd.stdout_lines"
+      - "'kbdinteractiveauthentication no' in harden_sshd.stdout_lines"
+      - "'permitrootlogin without-password' in harden_sshd.stdout_lines or 'permitrootlogin prohibit-password' in harden_sshd.stdout_lines"
+      - "'Status: active' in harden_ufw.stdout"
+      - "'deny (incoming)' in harden_ufw.stdout"
+      - harden_ports.stdout_lines | difference(['22']) | length == 0
+    fail_msg: "Hardening did not take effect. Open ports: {{ harden_ports.stdout_lines }}"

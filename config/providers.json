@@ -1,0 +1,52 @@
+{
+  "runpod": {
+    "company": "Runpod, Inc., US",
+    "law": "Delaware, US",
+    "servers": "US data centers only (checked at start). Runpod does not say which partner runs each one",
+    "machine": "Container: the machine underneath is Runpod's and is not hardened by us",
+    "certificates": "SOC 2 Type II, ISO 27001",
+    "sources": [
+      "https://www.runpod.io/legal/terms-of-service",
+      "https://www.runpod.io/legal",
+      "https://docs.runpod.io/references/security-and-compliance"
+    ],
+    "country": "US",
+    "storage_gb_month": 0.1,
+    "storage_source": "https://www.runpod.io/pricing",
+    "complexity": 2,
+    "who_reads": "B: Runpod could. Its documentation says hosts must not look, but we did not find that in its terms",
+    "security": {
+      "Reached only through a login or private connection": "yes",
+      "Traffic encrypted": "yes (SSH)",
+      "Disk encrypted, and you hold the key": "no, not switched on in our setup",
+      "Model server cannot send data out": "no, open so that it can download the model",
+      "You control the model server's logs": "yes",
+      "ISO 27001 or SOC 2 certificate": "yes"
+    },
+    "leave": "yes, billed per second"
+  },
+  "scaleway": {
+    "company": "Scaleway, France",
+    "law": "Scaleway states it is not subject to non-European extraterritorial laws",
+    "servers": "Paris (fr-par-2)",
+    "machine": "Virtual machine, hardened by us",
+    "certificates": "ISO 27001, HDS (health data). SecNumCloud in progress, not granted",
+    "sources": [
+      "https://www.scaleway.com/en/security-and-compliance/secnumcloud/"
+    ],
+    "country": "France",
+    "storage_gb_month": 0.0861,
+    "storage_source": "https://www.scaleway.com/fr/tarifs/storage",
+    "complexity": 3,
+    "who_reads": "B: Scaleway could. We have not checked what its contract says",
+    "security": {
+      "Reached only through a login or private connection": "yes",
+      "Traffic encrypted": "yes (SSH)",
+      "Disk encrypted, and you hold the key": "no, not switched on in our setup",
+      "Model server cannot send data out": "no, open so that it can download the model",
+      "You control the model server's logs": "yes",
+      "ISO 27001 or SOC 2 certificate": "yes"
+    },
+    "leave": "yes, billed per minute"
+  }
+}

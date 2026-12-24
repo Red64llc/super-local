@@ -1,0 +1,12 @@
+{
+  "purpose": "A model that uses only part of itself for each word, on the home GPU",
+  "machine": "runpod-3090",
+  "model": "qwen4-35b-a3b-gguf-q4",
+  "engine": "llama.cpp",
+  "args": [
+    "--ctx-size=32768",
+    "--parallel=4",
+    "--kv-unified",
+    "--n-gpu-layers=all"
+  ]
+}

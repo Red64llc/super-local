@@ -1,0 +1,91 @@
+{
+  "scores": {
+    "test": "GPQA Diamond",
+    "note": "The makers report these themselves, with reasoning on, so they may not be comparable with each other or with how we run the models",
+    "by_model": {
+      "Qwen3.8 27B": {
+        "score": 89.2,
+        "source": "https://huggingface.co/Qwen/Qwen3.8-27B",
+        "read_on": "2026-12-24"
+      },
+      "Qwen4 35B-A3B": {
+        "score": 86.9,
+        "source": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+        "read_on": "2026-12-24"
+      },
+      "gpt-oss-120b": {
+        "score": 80.1,
+        "source": "https://arxiv.org/abs/2508.10925",
+        "read_on": "2026-12-24"
+      }
+    }
+  },
+  "prices": [
+    {
+      "model": "Claude Opus 5.6",
+      "usd_per_million_input": 4,
+      "usd_per_million_output": 20,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "read_on": "2026-12-24"
+    },
+    {
+      "model": "Claude Sonnet 5.6",
+      "usd_per_million_input": 2,
+      "usd_per_million_output": 10,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "read_on": "2026-12-24"
+    },
+    {
+      "model": "GPT-6.3 Astra",
+      "usd_per_million_input": 8,
+      "usd_per_million_output": 40,
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "read_on": "2026-12-20"
+    },
+    {
+      "model": "GPT-6.2 Sol",
+      "usd_per_million_input": 2,
+      "usd_per_million_output": 10,
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "read_on": "2026-12-20"
+    },
+    {
+      "model": "Mistral Large 4",
+      "usd_per_million_input": 0.7,
+      "usd_per_million_output": 2.1,
+      "source": "https://docs.mistral.ai/inference/pricing",
+      "read_on": "2026-12-24"
+    },
+    {
+      "model": "Mistral 5 Flash",
+      "usd_per_million_input": 0.21,
+      "usd_per_million_output": 0.6,
+      "source": "https://docs.mistral.ai/inference/pricing",
+      "read_on": "2026-12-24"
+    },
+    {
+      "model": "Qwen3.8 27B at DeepInfra",
+      "usd_per_million_input": 0.15,
+      "usd_per_million_output": 1.875,
+      "source": "https://deepinfra.com/pricing",
+      "read_on": "2026-12-24",
+      "same_as": "Qwen3.8 27B"
+    },
+    {
+      "model": "Qwen4 35B-A3B at DeepInfra",
+      "usd_per_million_input": 0.06,
+      "usd_per_million_output": 0.36,
+      "source": "https://deepinfra.com/pricing",
+      "read_on": "2026-12-24",
+      "same_as": "Qwen4 35B-A3B"
+    },
+    {
+      "model": "gpt-oss-120b on Amazon Bedrock, Sydney",
+      "usd_per_million_input": 0.1545,
+      "usd_per_million_output": 0.618,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "read_on": "2026-12-24",
+      "same_as": "gpt-oss-120b"
+    }
+  ]
+}

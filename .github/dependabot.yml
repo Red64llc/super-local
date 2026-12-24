@@ -1,0 +1,15 @@
+# Suggests updates, grouped into one pull request a month per kind. Nothing is merged on its own.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule: {interval: monthly}
+    groups: {python: {patterns: ["*"]}}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+    groups: {actions: {patterns: ["*"]}}
+  - package-ecosystem: terraform
+    directories: [/terraform/runpod, /terraform/scaleway]
+    schedule: {interval: monthly}
+    groups: {terraform: {patterns: ["*"]}}

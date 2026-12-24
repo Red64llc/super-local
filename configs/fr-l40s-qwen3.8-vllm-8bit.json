@@ -1,0 +1,10 @@
+{
+  "purpose": "Baseline: a coding model on a server in France",
+  "machine": "scaleway-l40s",
+  "model": "qwen3.8-27b-fp8",
+  "engine": "vllm",
+  "args": [
+    "--max-model-len=32768"
+  ],
+  "router": true
+}

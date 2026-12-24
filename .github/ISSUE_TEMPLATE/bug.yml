@@ -1,0 +1,33 @@
+name: Something does not work
+description: A command fails, a number looks wrong, or a machine was not deleted
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **If a machine may still be running, delete it in the provider's console first.**
+        Remove keys, addresses and project IDs from anything you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: config
+    attributes:
+      label: Configuration
+      placeholder: us-3090-qwen3.8-llamacpp-4bit
+  - type: input
+    id: version
+    attributes:
+      label: Commit, operating system and Python version
+    validations:
+      required: true

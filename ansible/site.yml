@@ -1,0 +1,12 @@
+- name: Harden the machine, then serve the model
+  hosts: all
+  become: true
+  pre_tasks:
+    - name: Wait for the first boot to finish
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+      timeout: 600
+  roles:
+    - harden
+    - serve

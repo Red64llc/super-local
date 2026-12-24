@@ -1,0 +1,82 @@
+import json
+
+import pytest
+
+from bench import guard, report
+
+STEP = {
+    "users": 1, "requests": 20, "failed": 0, "judged": 20, "within_limits": 1.0, "first_token_s_p50": 0.2, "first_token_s_p95": 0.3,
+    "first_answer_s_p50": 0.5, "without_answer": 0, "per_token_s_p50": 0.02, "per_token_s_p95": 0.03, "latency_s_p50": 11.0,
+    "total_tokens_per_s": 100.0, "requests_per_s": 0.1, "input_tokens": 1000.0, "output_tokens": 500.0,
+}  # fmt: skip
+
+
+def write(results, name, chat, started=1, location="US-TX-3"):
+    (results / f"{name}-{started}.json").write_text(json.dumps({
+        "config": name, "date": "2026-01-01", "started": started, "run": "r", "run_cost_usd": 1.5, "location": location,
+        "engine_version": "1", "machine_ready_s": 60, "model_start_s": 540, "round_trip_ms": 20, "facts": {"GPU": "L40S"},
+        "workloads": {"chat": chat}}))  # fmt: skip
+
+
+def rows(text):
+    """Each table row by its first cell."""
+    cells = [[c.strip() for c in line.strip("|").split("|")] for line in text.splitlines() if line.startswith("|")]
+    return {c[0]: c[1:] for c in cells}
+
+
+def test_scorecard(results):
+    slow = STEP | {"users": 4, "within_limits": 0.5}
+    write(results, "us-l40s-qwen3.8-vllm-8bit", [STEP, STEP | {"users": 2, "requests_per_s": 0.2}, slow])
+    write(results, "fr-l40s-qwen3.8-vllm-8bit", [slow], location="fr-par-2")
+    text = report.build().read_text()
+    card = rows(text)
+    # 1.09 an hour for 730 hours, and 125 GB at 0.10. The machine serves 0.2 * 3600 * 730 = 525,600 replies a month.
+    assert card["$ per month for 10,000 replies"] == ["not measured", "$808"]
+    assert card["$ per month for 1,000,000 replies"] == ["not measured", "$1,616 (2 machines)"]
+    assert card["Cheaper than Claude Opus 5.6, replies per month"] == ["not measured", "from 57,729"]
+    assert card["Cheaper than the same model as a hosted service"] == ["not measured", "never"]
+    assert card["Most requests at once within the limits"] == ["0: too slow even for 1", "2"]
+    assert card["From no machine to a working service"] == ["10 minutes", "10 minutes"]
+    assert card["Servers and company both in France"] == ["yes", "no"]
+    assert card["Same model and engine tested at a second provider"] == ["yes (runpod)", "yes (scaleway)"]
+    assert "[89.2](https://huggingface.co/Qwen/Qwen3.8-27B)" in text
+    assert "This report does not test whether the model is good enough for your work." in text
+
+
+def test_only_the_newest_result_counts(results):
+    name = "us-l40s-qwen3.8-vllm-8bit"
+    write(results, name, [STEP | {"users": 8}], started=2)
+    write(results, name, [STEP], started=1)
+    assert rows(report.build().read_text())["Most requests at once within the limits"] == ["8"]
+
+
+def test_a_run_that_stopped_early_still_makes_a_report(results):
+    write(results, "us-l40s-qwen3.8-vllm-8bit", [])
+    assert rows(report.build().read_text())["Short chat: answer starts"] == ["not measured"]
+
+
+def test_reaching_the_last_step_says_or_more(results):
+    write(results, "us-l40s-qwen3.8-vllm-8bit", [STEP | {"users": 64}])
+    assert rows(report.build().read_text())["Most requests at once within the limits"] == ["64 or more"]
+
+
+def test_empty_report(results):
+    assert "Nothing has been tested yet" in report.build().read_text()
+
+
+@pytest.mark.parametrize("name", [p.stem for p in guard.CONFIGS.glob("*.json")])
+def test_every_configuration_can_be_reported(results, name):
+    write(results, name, [STEP])
+    report.build()
+
+
+def test_router_rows_show_the_difference(results):
+    name = "us-l40s-qwen3.8-vllm-8bit"
+    write(results, name, [STEP])
+    path = results / f"{name}-1.json"
+    result = json.loads(path.read_text())
+    result["workloads"] |= {"without-router": [STEP], "with-router": [STEP | {"first_token_s_p50": 0.21}]}
+    path.write_text(json.dumps(result))
+    card = rows(report.build().read_text())
+    assert card["First token, for one user"] == ["+10 ms (from 200)"]
+    assert card["First token, with 16 at once"] == ["not measured"]

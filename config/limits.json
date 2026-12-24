@@ -1,0 +1,7 @@
+{
+  "max_run_cost_usd": 9.5,
+  "max_total_cost_usd": 20,
+  "eur_to_usd": 1.0704,
+  "eur_to_usd_source": "ECB reference rate, 2026-12-18",
+  "max_hours": 2
+}

@@ -1,0 +1,9 @@
+- name: Reload ssh
+  ansible.builtin.systemd_service:
+    name: ssh
+    state: reloaded
+
+# -e skips a setting the machine lacks, such as IPv6 when it is off.
+- name: Apply sysctl
+  ansible.builtin.command: sysctl -e -p /etc/sysctl.d/90-harden.conf
+  changed_when: true

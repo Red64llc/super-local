@@ -1,0 +1,10 @@
+# The router's own packages, apart from the benchmark's. uv.lock pins every one of them by hash:
+# two LiteLLM releases were compromised in 2026, so never install it without the lock file.
+[project]
+name = "router"
+version = "0"
+requires-python = "==3.12.*"
+dependencies = ["litellm[proxy]==1.115.0"]
+
+[tool.uv]
+package = false

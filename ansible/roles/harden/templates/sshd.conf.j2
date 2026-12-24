@@ -1,0 +1,15 @@
+# sshd keeps the first value it reads, so this file must sort before 50-cloud-init.conf.
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+PermitRootLogin prohibit-password
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+MaxAuthTries 3
+LoginGraceTime 20
+X11Forwarding no
+AllowAgentForwarding no
+# The model server listens on loopback only and is reached through an SSH tunnel.
+AllowTcpForwarding local
+GatewayPorts no
+PermitTunnel no

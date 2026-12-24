@@ -1,0 +1,10 @@
+{
+  "purpose": "The baseline with a US provider",
+  "machine": "runpod-l40s",
+  "model": "qwen3.8-27b-fp8",
+  "engine": "vllm",
+  "args": [
+    "--max-model-len=32768"
+  ],
+  "router": true
+}

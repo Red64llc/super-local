@@ -1,0 +1,10 @@
+{
+  "purpose": "A larger model on a professional GPU",
+  "machine": "runpod-pro6000",
+  "model": "gpt-oss-120b",
+  "engine": "vllm",
+  "args": [
+    "--max-model-len=32768"
+  ],
+  "router": true
+}

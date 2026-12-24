@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: If you use this tool or its results, please cite it.
+title: super-local
+type: software
+abstract: Compares self-hosted AI configurations on cost, speed, load, data security, sovereignty, lock-in and complexity.
+authors:
+  - name: super-local contributors
+repository-code: https://github.com/red64llc/super-local
+license: Apache-2.0

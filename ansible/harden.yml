@@ -1,0 +1,6 @@
+# Hardens a rented Ubuntu machine, then checks the result from the inside.
+- name: Harden the machine
+  hosts: all
+  become: true
+  roles:
+    - harden

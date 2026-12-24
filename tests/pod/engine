@@ -1,0 +1,7 @@
+#!/bin/bash
+# Refuses to start without the settings an image provides, and records its arguments like a real server log.
+set -eu
+: "$FROM_THE_IMAGE"
+echo "started: $*"
+[[ "$*" != *broken* ]] || { echo "out of memory"; exit 1; }
+MOCK_KEY=${VLLM_API_KEY:-$LLAMA_API_KEY} exec python3 /mock_server.py 8000

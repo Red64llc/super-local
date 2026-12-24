@@ -1,0 +1,102 @@
+{
+  "qwen3.8-27b-fp8": {
+    "name": "Qwen3.8 27B",
+    "maker": "Alibaba, China",
+    "license": "Apache 2.0",
+    "engine": "vllm",
+    "source": "Qwen/Qwen3.8-27B-FP8",
+    "precision": "8-bit (FP8)",
+    "min_vram_gb": 48,
+    "disk_gb": 35,
+    "args": [
+      "--reasoning-parser=qwen3"
+    ],
+    "request": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "qwen3.8-27b-gguf-q8": {
+    "name": "Qwen3.8 27B",
+    "maker": "Alibaba, China",
+    "license": "Apache 2.0",
+    "engine": "llama.cpp",
+    "source": "unsloth/Qwen3.8-27B-GGUF:Q8_0",
+    "precision": "8-bit (Q8_0)",
+    "min_vram_gb": 48,
+    "disk_gb": 30,
+    "args": [],
+    "request": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "qwen3.8-27b-gguf-q4": {
+    "name": "Qwen3.8 27B",
+    "maker": "Alibaba, China",
+    "license": "Apache 2.0",
+    "engine": "llama.cpp",
+    "source": "unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M",
+    "precision": "4-bit (UD-Q4_K_M)",
+    "min_vram_gb": 24,
+    "disk_gb": 18,
+    "args": [],
+    "request": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "qwen3.8-27b-ollama-q4": {
+    "name": "Qwen3.8 27B",
+    "maker": "Alibaba, China",
+    "license": "Apache 2.0",
+    "engine": "ollama",
+    "source": "qwen3.8:27b-q4_K_M",
+    "precision": "4-bit (Q4_K_M)",
+    "min_vram_gb": 24,
+    "disk_gb": 19,
+    "args": [],
+    "request": {
+      "reasoning_effort": "none"
+    }
+  },
+  "qwen4-35b-a3b-gguf-q4": {
+    "name": "Qwen4 35B-A3B",
+    "maker": "Alibaba, China",
+    "license": "Apache 2.0",
+    "engine": "llama.cpp",
+    "source": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL",
+    "precision": "4-bit (UD-Q4_K_XL)",
+    "min_vram_gb": 24,
+    "disk_gb": 38,
+    "args": [
+      "--load-mode=mmap",
+      "--lazy-mode=on",
+      "--override-tensor=per_layer_token_embd=CPU"
+    ],
+    "request": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "gpt-oss-120b": {
+    "name": "gpt-oss-120b",
+    "maker": "OpenAI, US",
+    "license": "Apache 2.0",
+    "engine": "vllm",
+    "source": "openai/gpt-oss-120b",
+    "precision": "4-bit (MXFP4, as released)",
+    "min_vram_gb": 80,
+    "disk_gb": 120,
+    "args": [
+      "--reasoning-parser=openai_gptoss"
+    ],
+    "request": {
+      "reasoning_effort": "low"
+    }
+  }
+}

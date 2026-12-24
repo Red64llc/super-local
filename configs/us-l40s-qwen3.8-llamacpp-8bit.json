@@ -1,0 +1,12 @@
+{
+  "purpose": "The same model on a simpler engine",
+  "machine": "runpod-l40s",
+  "model": "qwen3.8-27b-gguf-q8",
+  "engine": "llama.cpp",
+  "args": [
+    "--ctx-size=65536",
+    "--parallel=32",
+    "--kv-unified",
+    "--n-gpu-layers=all"
+  ]
+}

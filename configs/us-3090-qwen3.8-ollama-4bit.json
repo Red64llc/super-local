@@ -1,0 +1,9 @@
+{
+  "purpose": "The easiest engine to set up, with its default of one request at a time",
+  "machine": "runpod-3090",
+  "model": "qwen3.8-27b-ollama-q4",
+  "engine": "ollama",
+  "args": [
+    "OLLAMA_CONTEXT_LENGTH=32768"
+  ]
+}

@@ -1,0 +1,42 @@
+# Builds the serving images and stores them in GitHub's container registry. Needs no provider keys.
+# Each engine's own image is copied from registry to registry with our layer on top: unpacked, vLLM does not fit on this machine.
+name: Build the images
+on:
+  workflow_dispatch:
+  push:
+    paths: [image/**, config/engines.json, .github/workflows/image.yml]
+permissions:
+  contents: read
+concurrency: image
+jobs:
+  build:
+    if: github.repository == 'red64llc/super-local'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [vllm, llama.cpp, ollama]
+    env:
+      ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read which image to build from which
+        run: jq -r --arg e "$ENGINE" '.[$e] | "BASE=\(.base)\nIMAGE=\(.image)"' config/engines.json | tee -a "$GITHUB_ENV"
+      - run: docker build -o type=tar,dest=layer.tar image && tar tf layer.tar
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Add the layer and store the image
+        run: |
+          crane() { docker run --rm --user 0 -v "$HOME/.docker:/root/.docker:ro" -v "$PWD:/w" -w /w \
+            -e DOCKER_CONFIG=/root/.docker gcr.io/go-containerregistry/crane:v0.22.1 "$@"; }
+          layers() { crane manifest --platform linux/amd64 "$1" | jq '.layers | length'; }
+          crane append --base "$BASE" --new_layer layer.tar --new_tag "$IMAGE"
+          crane mutate "$IMAGE" --tag "$IMAGE" \
+            --label org.opencontainers.image.source=https://github.com/red64llc/super-local
+          crane config "$IMAGE" | jq '.config | {Entrypoint, User, Env}'
+          test "$(layers "$IMAGE")" -eq "$(($(layers "$BASE") + 1))"

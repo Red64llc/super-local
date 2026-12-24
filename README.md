@@ -1,0 +1,120 @@
+<div align="center">
+
+# super-local
+
+**Which self-hosted AI setup should your company choose?<br>Compare them on cost, speed, load, data security, sovereignty, lock-in and complexity.**
+
+[![Tests](https://github.com/red64llc/super-local/actions/workflows/tests.yml/badge.svg)](https://github.com/red64llc/super-local/actions/workflows/tests.yml)
+[![License](https://img.shields.io/badge/license-Apache_2.0-blue.svg)](LICENSE)
+[![Pull requests welcome](https://img.shields.io/badge/pull_requests-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![GitHub stars](https://img.shields.io/github/stars/red64llc/super-local?style=social)](https://github.com/red64llc/super-local/stargazers)
+
+[Quick start](#quick-start) · [What is compared](docs/criteria.md) · [How it works](docs/how-it-works.md) · [Contribute](CONTRIBUTING.md)
+
+</div>
+
+> [!IMPORTANT]
+> **No results yet.** The code has been rehearsed against stand-ins on a local machine. No configuration has run on a real
+> GPU, so there is nothing here to base a decision on today. Star or watch the repository to see the first results.
+
+## Why
+
+Plenty of benchmarks say how clever a model is. Few help a technical leader choose how to run one: which GPU, rented from
+whom, in which country, at what monthly cost, and how hard it is to leave.
+
+super-local rents a GPU server, puts an open model on it, measures it, and deletes the server. Every configuration
+gets the same tests, so you can put them side by side.
+
+It does **not** test how good a model's answers are. Try the model on your own tasks before you choose it.
+
+## What is compared
+
+| | Question it answers |
+|---|---|
+| **Cost** | What do I pay per month for the number of replies I need? |
+| **Speed** | How long does one person wait for an answer? |
+| **Load** | How many requests can it serve at once before people notice? |
+| **Recovery** | If the server dies, how long until a new one answers? |
+| **Data security** | Who is able to read my prompts and documents? |
+| **Sovereignty** | Which country are the servers in, and the company behind them? |
+| **Lock-in** | Can I move to another provider, engine or model? |
+| **Complexity** | What does my team have to look after? |
+
+There is no overall score, because a hospital and a startup would weigh these differently.
+[The criteria in detail](docs/criteria.md).
+
+## Configurations
+
+Each file in [`configs/`](configs) is one configuration: a machine, a model, and the engine that serves it. The first set
+changes one thing at a time, so that a difference in the results has one likely cause.
+
+| Configuration | GPU | Model | Engine | Precision | Worst case, 1 hour |
+|---|---|---|---|---|---|
+| `fr-l40s-qwen3.8-vllm-8bit` | L40S, Scaleway, France | Qwen3.8 27B | vLLM | 8-bit | see note |
+| `us-l40s-qwen3.8-vllm-8bit` | L40S, Runpod, US | Qwen3.8 27B | vLLM | 8-bit | $1.79 |
+| `us-l40s-qwen3.8-llamacpp-8bit` | L40S, Runpod, US | Qwen3.8 27B | llama.cpp | 8-bit | $1.79 |
+| `us-l40s-qwen3.8-llamacpp-4bit` | L40S, Runpod, US | Qwen3.8 27B | llama.cpp | 4-bit | $1.79 |
+| `us-3090-qwen3.8-llamacpp-4bit` | RTX 3090, Runpod, US | Qwen3.8 27B | llama.cpp | 4-bit | $0.90 |
+| `us-3090-qwen3.8-ollama-4bit` | RTX 3090, Runpod, US | Qwen3.8 27B | Ollama | 4-bit | $0.90 |
+| `us-3090-qwen4-llamacpp-4bit` | RTX 3090, Runpod, US | Qwen4 35B-A3B | llama.cpp | 4-bit | $0.90 |
+| `us-pro6000-gpt-oss-120b-vllm` | RTX PRO 6000, Runpod, US | gpt-oss-120b | vLLM | 4-bit | $4.19 |
+
+The worst case includes storage and half an hour for a slow delete, at prices read on December 24, 2026.
+
+**Note:** the Scaleway configuration does not start yet. The name of Scaleway's GPU image is still missing in
+`config/machines.json`, and looking it up needs an account.
+
+## Quick start
+
+You need a Mac, Linux or Windows with WSL, plus [uv](https://docs.astral.sh/uv/getting-started/installation/),
+[Terraform](https://developer.hashicorp.com/terraform/install) 1.6 or newer, and an SSH client.
+
+**See what a test would cost.** This is free and needs no account:
+
+```sh
+git clone https://github.com/red64llc/super-local
+cd super-local
+uv sync
+uv run bench plan us-3090-qwen3.8-llamacpp-4bit
+```
+
+**Run it.** This rents a real machine, and the provider bills you:
+
+```sh
+cp .env.example .env    # then open .env and fill in your own provider key
+uv run bench run us-3090-qwen3.8-llamacpp-4bit
+uv run bench check      # is anything still running?
+```
+
+The result and the comparison report are written to `results/`.
+
+> [!WARNING]
+> You pay the provider for what you rent. The tool deletes the machine at the end and sets a time limit on it, but this has
+> not been proven at a real provider yet. After every run, use `uv run bench check` and look at the provider's console.
+> [What protects you, and what doesn't](docs/how-it-works.md#what-stops-a-surprise-bill).
+
+Your keys stay on your computer. Git ignores `.env`, and nothing in this repository asks you to store a key on GitHub.
+
+## Star the project
+
+If this would help you or your team decide, please [star the repository](https://github.com/red64llc/super-local). It helps
+other people find it, and shows us that the comparison is worth extending.
+
+## Contribute
+
+The most useful contributions are a configuration you would like compared, a corrected price or provider fact with its
+source, and a result from your own provider account. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Found a security problem? Please [report it privately](SECURITY.md).
+
+## Built with
+
+[EvalScope](https://github.com/modelscope/evalscope) for the load tests, [vLLM](https://github.com/vllm-project/vllm),
+[llama.cpp](https://github.com/ggml-org/llama.cpp) and [Ollama](https://github.com/ollama/ollama) to serve the models,
+[LiteLLM](https://github.com/BerriAI/litellm) as the router, and [Terraform](https://github.com/hashicorp/terraform) and
+[Ansible](https://github.com/ansible/ansible) to set up the servers.
+
+## License
+
+[Apache 2.0](LICENSE). Models and engines have their own licenses. This project is independent, and is not affiliated with
+the providers and model makers it compares.

@@ -1,0 +1,29 @@
+name: Suggest a configuration
+description: A provider, GPU, model or engine you would like to see compared
+labels: [configuration]
+body:
+  - type: textarea
+    id: decision
+    attributes:
+      label: Which decision would it help with?
+      description: For example, "Can a French hospital serve 20 people from one machine it rents in France?"
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: Provider and GPU, with a link to the price
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model and engine, with a link to the model's license
+    validations:
+      required: true
+  - type: checkboxes
+    id: run
+    attributes:
+      label: Running it
+      options:
+        - label: I can run it with my own provider account and share the result

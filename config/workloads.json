@@ -1,0 +1,67 @@
+{
+  "document": {
+    "kind": "new",
+    "input_words": 7500,
+    "users": [
+      1
+    ],
+    "requests": [
+      5
+    ]
+  },
+  "document-again": {
+    "kind": "questions",
+    "input_words": 7500,
+    "users": [
+      1
+    ],
+    "requests": [
+      5
+    ]
+  },
+  "coding": {
+    "kind": "conversation",
+    "input_words": 3000,
+    "turn_words": 600,
+    "users": [
+      1
+    ],
+    "requests": [
+      8
+    ]
+  },
+  "chat": {
+    "kind": "new",
+    "input_words": 750,
+    "users": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64
+    ],
+    "requests": [
+      20,
+      40,
+      80,
+      100,
+      120,
+      140,
+      170
+    ]
+  },
+  "router": {
+    "kind": "new",
+    "input_words": 750,
+    "users": [
+      1,
+      16
+    ],
+    "requests": [
+      15,
+      80
+    ]
+  }
+}

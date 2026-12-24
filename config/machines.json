@@ -1,0 +1,110 @@
+{
+  "runpod-3090": {
+    "provider": "runpod",
+    "gpu": "RTX 3090",
+    "type": "NVIDIA GeForce RTX 3090",
+    "location": [
+      "US-TX-3",
+      "US-KS-2",
+      "US-GA-2",
+      "US-WA-1",
+      "US-TX-1",
+      "US-TX-4",
+      "US-CA-2",
+      "US-NC-1",
+      "US-IL-1",
+      "US-DE-1",
+      "US-KS-3",
+      "US-GA-1"
+    ],
+    "vram_gb": 24,
+    "price_per_hour": 0.5,
+    "currency": "USD",
+    "price_source": "https://www.runpod.io/pricing",
+    "price_date": "2026-12-24"
+  },
+  "runpod-4090": {
+    "provider": "runpod",
+    "gpu": "RTX 4090",
+    "type": "NVIDIA GeForce RTX 4090",
+    "location": [
+      "US-TX-3",
+      "US-KS-2",
+      "US-GA-2",
+      "US-WA-1",
+      "US-TX-1",
+      "US-TX-4",
+      "US-CA-2",
+      "US-NC-1",
+      "US-IL-1",
+      "US-DE-1",
+      "US-KS-3",
+      "US-GA-1"
+    ],
+    "vram_gb": 24,
+    "price_per_hour": 0.89,
+    "currency": "USD",
+    "price_source": "https://www.runpod.io/pricing",
+    "price_date": "2026-12-24"
+  },
+  "runpod-l40s": {
+    "provider": "runpod",
+    "gpu": "L40S",
+    "type": "NVIDIA L40S",
+    "location": [
+      "US-TX-3",
+      "US-KS-2",
+      "US-GA-2",
+      "US-WA-1",
+      "US-TX-1",
+      "US-TX-4",
+      "US-CA-2",
+      "US-NC-1",
+      "US-IL-1",
+      "US-DE-1",
+      "US-KS-3",
+      "US-GA-1"
+    ],
+    "vram_gb": 48,
+    "price_per_hour": 1.09,
+    "currency": "USD",
+    "price_source": "https://www.runpod.io/pricing",
+    "price_date": "2026-12-24"
+  },
+  "runpod-pro6000": {
+    "provider": "runpod",
+    "gpu": "RTX PRO 6000",
+    "type": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "location": [
+      "US-TX-3",
+      "US-KS-2",
+      "US-GA-2",
+      "US-WA-1",
+      "US-TX-1",
+      "US-TX-4",
+      "US-CA-2",
+      "US-NC-1",
+      "US-IL-1",
+      "US-DE-1",
+      "US-KS-3",
+      "US-GA-1"
+    ],
+    "vram_gb": 96,
+    "price_per_hour": 2.69,
+    "currency": "USD",
+    "price_source": "https://www.runpod.io/pricing",
+    "price_date": "2026-12-24"
+  },
+  "scaleway-l40s": {
+    "provider": "scaleway",
+    "gpu": "L40S",
+    "type": "L40S-1-48G",
+    "location": "fr-par-2",
+    "image": null,
+    "vram_gb": 48,
+    "price_per_hour": 1.4,
+    "currency": "EUR",
+    "price_source": "https://scaleway.com/fr/tarifs/gpu (undated copy; checked again when a run starts)",
+    "price_date": "2026-12-24"
+  }
+}
