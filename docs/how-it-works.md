@@ -51,6 +51,9 @@ Every number comes from the result, or is calculated from it as in the report. I
 the share of requests over our limits. The text in "Feel the speed" is ours, but its timing is measured.
 The explanations behind each "i" are in `bench/web/words.json`.
 
+With several results, the first page compares them. You can filter and sort, and the address keeps your choices, so a link
+shows others the same view. A filter appears only when the setups differ in it.
+
 `uv run bench publish` then commits the new result files, and nothing else, and pushes them to `main`. It shows what it
 will send and asks first. It refuses a file that seems to hold a key, an IP or email address, or a personal folder.
 

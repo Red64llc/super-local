@@ -132,15 +132,25 @@ def test_versions_are_not_mistaken_for_addresses(results, site):
     page()
 
 
-def test_two_setups_stand_side_by_side(results, site):
+def test_setups_stand_side_by_side(results, site):
     write(results, NAME, [STEP])
     assert "Side by side" not in publish.build()[0].read_text()
-    write(results, "us-l40s-qwen3.8-llamacpp-4bit", [STEP | {"first_answer_s_p50": 0.9}])
-    table = publish.build()[0].read_text().split("Side by side")[1]
-    assert '<td>0.9 s</td><td>0.5 s <b class="good">✓ best</b></td>' in table
-    assert '<td>$806 <b class="good">✓ best</b></td><td>$807</td>' in table  # the 4-bit file needs less disk
-    assert "<td>1</td><td>1</td>" in table  # equal, so neither is best
-    assert "<td>not measured</td><td>not measured</td>" in table
+    write(results, "fr-l40s-qwen3.8-vllm-8bit", [STEP | {"first_answer_s_p50": 0.9}], location="fr-par-2")
+    write(results, "us-3090-qwen3.8-llamacpp-4bit", [STEP | {"within_limits": 0.0}], location="EU-RO-1")
+    text = publish.build()[0].read_text()
+    rows = dict(re.findall(r'<tr data-setup="(.*?)">(.*?)</tr>', text))
+    assert len(rows) == text.count('<article class="card" data-setup=') == 3
+    assert '<td data-value="0.9"><span>0.9 s</span></td>' in rows["fr-l40s-qwen3.8-vllm-8bit-1"]
+    assert '<td data-value="0"><span>0</span></td>' in rows["us-3090-qwen3.8-llamacpp-4bit-1"]
+    assert '<td data-value=""><span>not measured</span></td>' in rows[f"{NAME}-1"]
+    setups = numbers(text)["setups"]
+    assert {slug: s["region"] for slug, s in setups.items()} == {
+        "fr-l40s-qwen3.8-vllm-8bit-1": "Europe",
+        "us-3090-qwen3.8-llamacpp-4bit-1": None,  # a US provider's servers in Europe suit neither
+        f"{NAME}-1": "US",
+    }
+    assert setups[f"{NAME}-1"]["maker"] == "China"
+    assert 'href="../index.html"' in page()
 
 
 def test_site_command_opens_the_comparison(results, site, bench, monkeypatch):

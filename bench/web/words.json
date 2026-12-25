@@ -13,6 +13,7 @@
   "even": "The number of replies a month from which your own server costs less. Where a range is shown, a second server is needed just above it, which makes the hosted service cheaper again for a while.",
   "own": "The setup tested on this page. When one server can't handle the volume, we count a second one, and so on.",
   "sovereign": "Yes only if both the servers and the company that runs them are in the same region as you.",
+  "maker": "The country of the company or lab that made the model. It says nothing about where your data goes: that depends on the server.",
   "complexity": "What your team looks after. Level 1: only an account and a key. 2: the model and its server software. 3: also the operating system. 4: also the hardware. 5: several machines working together.",
   "recovery": "If the server is lost: the time to rent a new one, download the model and answer again.",
   "GPQA Diamond": "A public exam with hard multiple-choice questions in biology, physics and chemistry. The score is the percentage answered correctly.",

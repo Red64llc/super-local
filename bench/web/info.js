@@ -1,3 +1,16 @@
+// The same as explain() in publish.py: a label with an "i" beside it.
+function explain(label, meaning) {
+  const cut = label.lastIndexOf(" ") + 1; // the last word stays on one line with its icon
+  const button = Object.assign(document.createElement("button"), { type: "button", className: "info", textContent: "i" });
+  button.ariaLabel = `What this means: ${label}`;
+  const keep = Object.assign(document.createElement("span"), { className: "keep" });
+  keep.append(label.slice(cut), button);
+  const term = Object.assign(document.createElement("span"), { className: "term" });
+  term.append(label.slice(0, cut), keep);
+  term.dataset.info = meaning;
+  return term;
+}
+
 // Shows what a label means: when the mouse is over it, when its "i" has the keyboard focus, or after a tap on it.
 {
   const tip = document.createElement("div");
