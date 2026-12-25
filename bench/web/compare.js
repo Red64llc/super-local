@@ -9,7 +9,7 @@ if (document.getElementById("versus")) {
   };
   const columns = [...document.querySelectorAll("#versus [data-key]")].map((th, i) => ({ ...th.dataset, at: i + 1 }));
   const rows = [...document.querySelectorAll("#versus tbody tr")];
-  const services = [...document.querySelectorAll("#hosted tbody tr")];
+  const services = [...document.querySelectorAll("#hosted tr:is([data-setup], [data-hosted])")];
   const value = (row, key) => {
     const text = row.cells[columns.find((c) => c.key === key).at].dataset.value;
     return text === "" ? null : Number(text);
@@ -88,11 +88,14 @@ if (document.getElementById("versus")) {
     const field = $("choices").elements.in, select = $("choices").elements.least, before = select.value;
     domain = field.value || domains[0][0];
     $("domain").textContent = field.selectedOptions[0].text;
-    const known = levels[domain].map(([name, score]) =>
-      make("option", { value: name }, `${name} (${score.toFixed(score < 1000 ? 1 : 0)})`));
+    const known = levels[domain].map(([name]) =>
+      make("option", { value: name }, name));
     select.replaceChildren(make("option", { value: "" }, "Any strength"), ...known);
     select.value = before;
     if (select.selectedIndex < 0) select.value = ""; // that model has no score here
+    const compared = Object.values(strengths).some((s) => s[domain].worth !== null);
+    $("votes").hidden = !compared;
+    $("novotes").hidden = compared;
     for (const row of [...rows, ...services]) {
       const s = strengths[row.dataset.setup ?? row.dataset.hosted][domain];
       put(row, row.cells.length - 2, s.score, s.text, s.note);
@@ -114,7 +117,8 @@ if (document.getElementById("versus")) {
     const strong = (slug) => !choices.has("least") || least.fits(slug, choices.getAll("least"));
     const fits = (slug) => strong(slug) && active.every((f) => f.fits(setups[slug], choices.getAll(f.key)));
     for (const node of document.querySelectorAll("[data-setup]")) node.hidden = !fits(node.dataset.setup);
-    for (const row of services) row.hidden = !strong(row.dataset.hosted);
+    for (const row of services) if (row.dataset.hosted) row.hidden = !strong(row.dataset.hosted);
+    for (const row of document.querySelectorAll("#hosted .group")) row.hidden = !services.some((s) => !s.hidden && s.parentNode === row.parentNode);
     const shown = rows.filter((row) => !row.hidden);
 
     const by = columns.find((c) => c.key === choices.get("sort"));

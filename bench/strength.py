@@ -34,38 +34,33 @@ def share(score, other):
 
 
 def of(data, model, cost=None):
-    """What to show for a model in each domain. `cost` is its price a month at the number of replies in the file."""
-    out = {}
+    """What to show for a model in each domain. `cost` is its price a month at the number of replies in the file.
+
+    The words come first: a raw score means nothing by itself, so it is only in "raw", for a model's own page."""
+    out, against = {}, data["against"]
     for key, domain in data["domains"].items():
-        found, other = data["scores"][key].get(model), data["scores"][key].get(data["against"])
-        liked = share(found["score"], other["score"]) if domain["votes"] and found and other else None
-        shown = {
-            "score": None,
-            "text": "no score yet",
-            "note": "",
-            "high": None,
-            "worth": None,
-            "price": "no score yet",
-        }
+        found, other = data["scores"][key].get(model), data["scores"][key].get(against)
+        shown = {"score": None, "high": None, "worth": None, "note": "", "raw": ""}
+        shown["text"] = shown["price"] = "no score yet"
         if found:
             digits = 0 if domain["source"] == "arena" else 1
-            shown |= {
-                "score": found["score"],
-                "high": found["high"],
-                "text": f"{found['score']:.{digits}f}",
-                "note": f"between {found['low']:.{digits}f} and {found['high']:.{digits}f}",
-            }
-            if liked is not None:
-                shown["note"] = (
-                    "the model we compare with"
-                    if model == data["against"]
-                    else f"{liked:.0%} of votes against {data['against']}"
-                )
-        if not domain["votes"]:
-            shown["price"] = "not for this domain"
-        elif liked is not None and cost is not None:
-            shown["worth"] = cost / (liked * 100)
-            shown["price"] = f"${shown['worth']:,.{0 if shown['worth'] >= 10 else 1}f} a point"
+            low, score, high = (f"{found[k]:.{digits}f}" for k in ("low", "score", "high"))
+            shown |= {"score": found["score"], "high": found["high"], "raw": f"{score}, between {low} and {high}"}
+            shown |= {"text": score, "note": "higher is better", "price": "no votes to compare"}
+            if model == against:
+                shown["note"] = "the model we compare with"
+            elif other and not domain["votes"]:
+                shown["note"] = f"{against} has {other['score']:.{digits}f}"
+            if other and domain["votes"]:
+                liked = share(found["score"], other["score"]) * 100
+                if model == against:
+                    shown["text"] = "50 of 100 votes"  # against itself: a tie
+                else:
+                    shown["text"] = f"{liked:.0f} of 100 votes"
+                    shown["note"] = f"{'a tie with' if round(liked) == 50 else 'against'} {against}"
+                if cost is not None:
+                    shown["worth"] = cost / liked
+                    shown["price"] = f"${shown['worth']:,.{0 if shown['worth'] >= 10 else 1}f} per vote"
         out[key] = shown
     return out
 

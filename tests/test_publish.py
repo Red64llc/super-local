@@ -138,7 +138,7 @@ def test_setups_stand_side_by_side(results, site):
     write(results, "fr-l40s-qwen3.8-vllm-8bit", [STEP | {"first_answer_s_p50": 0.9}], location="fr-par-2")
     write(results, "us-3090-qwen3.8-llamacpp-4bit", [STEP | {"within_limits": 0.0}], location="EU-RO-1")
     text = publish.build()[0].read_text()
-    rows = dict(re.findall(r'<tr data-setup="(.*?)">(.*?)</tr>', text))
+    rows = dict(re.findall(r'<tr data-setup="(.*?)">(.*?)</tr>', text.partition('id="hosted"')[0]))
     assert len(rows) == text.count('<article class="card" data-setup=') == 3
     assert '<td data-value="0.9"><span>0.9 s</span></td>' in rows["fr-l40s-qwen3.8-vllm-8bit-1"]
     assert '<td data-value="0"><span>0</span></td>' in rows["us-3090-qwen3.8-llamacpp-4bit-1"]

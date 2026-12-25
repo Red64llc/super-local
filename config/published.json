@@ -33,6 +33,7 @@
   "prices": [
     {
       "model": "Claude Opus 5.6",
+      "seller": "Anthropic",
       "usd_per_million_input": 4,
       "usd_per_million_output": 20,
       "source": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -40,6 +41,7 @@
     },
     {
       "model": "Claude Sonnet 5.6",
+      "seller": "Anthropic",
       "usd_per_million_input": 2,
       "usd_per_million_output": 10,
       "source": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -47,6 +49,7 @@
     },
     {
       "model": "GPT-6.3 Astra",
+      "seller": "OpenAI",
       "usd_per_million_input": 8,
       "usd_per_million_output": 40,
       "source": "https://developers.openai.com/api/docs/pricing",
@@ -54,6 +57,7 @@
     },
     {
       "model": "GPT-6.2 Sol",
+      "seller": "OpenAI",
       "usd_per_million_input": 2,
       "usd_per_million_output": 10,
       "source": "https://developers.openai.com/api/docs/pricing",
@@ -61,6 +65,7 @@
     },
     {
       "model": "Mistral Large 4",
+      "seller": "Mistral AI",
       "usd_per_million_input": 0.7,
       "usd_per_million_output": 2.1,
       "source": "https://docs.mistral.ai/inference/pricing",
@@ -68,6 +73,7 @@
     },
     {
       "model": "Mistral 5 Flash",
+      "seller": "Mistral AI",
       "usd_per_million_input": 0.21,
       "usd_per_million_output": 0.6,
       "source": "https://docs.mistral.ai/inference/pricing",
@@ -75,6 +81,7 @@
     },
     {
       "model": "Qwen3.8 27B at DeepInfra",
+      "seller": "DeepInfra",
       "usd_per_million_input": 0.15,
       "usd_per_million_output": 1.875,
       "source": "https://deepinfra.com/pricing",
@@ -83,6 +90,7 @@
     },
     {
       "model": "Qwen4 35B-A3B at DeepInfra",
+      "seller": "DeepInfra",
       "usd_per_million_input": 0.06,
       "usd_per_million_output": 0.36,
       "source": "https://deepinfra.com/pricing",
@@ -91,6 +99,7 @@
     },
     {
       "model": "gpt-oss-120b on Amazon Bedrock, Sydney",
+      "seller": "Amazon Bedrock, Sydney",
       "usd_per_million_input": 0.1545,
       "usd_per_million_output": 0.618,
       "source": "https://aws.amazon.com/bedrock/pricing/",
