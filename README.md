@@ -9,14 +9,14 @@
 [![Pull requests welcome](https://img.shields.io/badge/pull_requests-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![GitHub stars](https://img.shields.io/github/stars/red64llc/super-local?style=social)](https://github.com/red64llc/super-local/stargazers)
 
-[Quick start](#quick-start) · [What is compared](docs/criteria.md) · [How it works](docs/how-it-works.md) · [Contribute](CONTRIBUTING.md)
+[Results](https://red64llc.github.io/super-local/) · [Quick start](#quick-start) · [What is compared](docs/criteria.md) · [How it works](docs/how-it-works.md) · [Contribute](CONTRIBUTING.md)
 
 </div>
 
 > [!IMPORTANT]
-> **First runs done, no results published yet.** Two configurations have completed a run on a real GPU: Qwen3.8 27B with
-> llama.cpp on an L40S at Runpod, in 4-bit and in 8-bit. The other GPUs, the other engines and Scaleway have not. There is
-> nothing here to base a decision on yet. Star or watch the repository to see the first results.
+> **[See the results so far](https://red64llc.github.io/super-local/).** Two configurations have run on a real GPU: Qwen3.8 27B
+> with llama.cpp on an L40S at Runpod, in 4-bit and in 8-bit. Each was one run. The other GPUs, the other engines and Scaleway
+> have not run yet, so this is not enough to choose between providers or engines.
 
 ## Why
 
