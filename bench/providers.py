@@ -200,28 +200,56 @@ systemd-run --unit=time-limit --on-active={seconds:.0f} --timer-property=Accurac
 ALL = {"runpod": Runpod, "scaleway": Scaleway}
 
 
+def checks(provider, image):
+    """What would stop a run, as (name, function) pairs. A function returns what it found, or raises Refused."""
+
+    def programs():
+        for program in ("ssh", "ssh-keygen"):
+            if not shutil.which(program):
+                raise Refused(f"{program} is not installed, or not on your PATH. See the README.")
+        return "installed"
+
+    def terraform():
+        if not shutil.which("terraform"):
+            raise Refused("terraform is not installed, or not on your PATH. See the README.")
+        version, oldest = terraform_version(), ".".join(map(str, TERRAFORM))
+        if tuple(int(n) for n in version.split(".")[:2]) < TERRAFORM:
+            raise Refused(
+                f"Your Terraform is {version}, but {oldest} or newer is needed. On a Mac with "
+                "Homebrew: brew uninstall terraform; brew install hashicorp/tap/terraform. "
+                "Homebrew's own package is no longer updated."
+            )
+        return f"{version} ({oldest} or newer is needed)"
+
+    def key():
+        for variable in ALL[provider].needs:
+            if not os.environ.get(variable):
+                raise Refused(f"{variable} is not set. Put it in a file named .env, see .env.example.")
+        try:
+            ALL[provider]().list()
+        except (RuntimeError, OSError) as error:
+            raise Refused(f"{provider} cannot be reached with your key: {error}") from None
+        return "accepted for reading. Only renting shows whether it may also rent"
+
+    def engine():
+        try:
+            find_image(image)
+        except (RuntimeError, OSError) as error:
+            raise Refused(f"The machine could not download {image}. Is the package public? {error}") from None
+        return image.rpartition("/")[2]
+
+    return [
+        (f"{provider.capitalize()} key", key),
+        ("Terraform", terraform),
+        ("SSH", programs),
+        ("Engine image", engine),
+    ]
+
+
 def preflight(provider, image):
     """Find what would stop a run while that is still free: before anything is rented."""
-    for variable in ALL[provider].needs:
-        if not os.environ.get(variable):
-            raise Refused(f"{variable} is not set. Put it in a file named .env, see .env.example.")
-    for program in ("terraform", "ssh", "ssh-keygen"):
-        if not shutil.which(program):
-            raise Refused(f"{program} is not installed, or not on your PATH. See the README.")
-    version = terraform_version()
-    if tuple(int(n) for n in version.split(".")[:2]) < TERRAFORM:
-        raise Refused(
-            f"Your Terraform is {version}, but {'.'.join(map(str, TERRAFORM))} or newer is needed. On a Mac with "
-            "Homebrew: brew uninstall terraform; brew install hashicorp/tap/terraform. Homebrew's own package is no longer updated."
-        )
-    try:
-        ALL[provider]().list()
-    except (RuntimeError, OSError) as error:
-        raise Refused(f"{provider} cannot be reached with your key: {error}") from None
-    try:
-        find_image(image)
-    except (RuntimeError, OSError) as error:
-        raise Refused(f"The machine could not download {image}. Is the package public? {error}") from None
+    for _, check in checks(provider, image):
+        check()
 
 
 def terraform_version():
