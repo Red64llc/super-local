@@ -22,8 +22,9 @@ from rich.style import Style
 from rich.table import Table
 from rich.text import Text
 
-from . import guard
-from .load import SHARE, goes_on, steps_done
+from . import guard, report
+from .engines import context_tokens
+from .load import goes_on, good, steps_done
 from .screen import Plain
 
 BACK, INK, DIM = "#0B2027", "#F6F1E7", "#8FA6A9"
@@ -451,10 +452,11 @@ class Game(Plain):
             lines.append(Text("SPEED, all users together", DIM))
         fastest = max((r[2]["total_tokens_per_s"] for r in shown), default=0) or 1
         for _, label, level in shown:
-            speed, good = level["total_tokens_per_s"], level["within_limits"] >= SHARE
+            speed, fine = level["total_tokens_per_s"], good(label, level)
+            problem = "fail" if label == "agents" else "slow"
             line = Text(f"{row_name(label, level)[:15]:<15}", INK)
-            line.append(bar(speed / fastest, 9, COLORS["model"] if good else ALARM))
-            line.append(f"{speed:>5.0f} tok/s" if good else f"{speed:>5.0f} slow", INK if good else ALARM)
+            line.append(bar(speed / fastest, 9, COLORS["model"] if fine else ALARM))
+            line.append(f"{speed:>5.0f} tok/s" if fine else f"{speed:>5.0f} {problem}", INK if fine else ALARM)
             lines.append(line)
         return lines + [Text()] * (12 - len(lines))
 
@@ -481,24 +483,42 @@ class Game(Plain):
 
     # ---- after the run ----
 
+    def agents(self, name):
+        """Agents get a table of their own: nobody waits for their first word, but failed steps matter."""
+        levels = [level for config, label, level in self.rows if (config, label) == (name, "agents")]
+        if not levels:
+            return
+        table = Table(box=box.SIMPLE_HEAD, header_style="dim", pad_edge=False)
+        for heading in ("Agents at once", "Steps an hour, all", "One step takes", "Failed steps"):
+            table.add_column(heading, justify="right")
+        for s in levels:
+            table.add_row(str(s["users"]), report.steps_an_hour(s), report.seconds(s["latency_s_p50"]), failures(s))
+        config = guard.configuration(name)
+        result = {"workloads": {"agents": levels}, "context_tokens": context_tokens(config)}
+        self.console.print(Text("Agents at work", f"bold {COLORS['server']}"))
+        self.console.print(table)
+        self.console.print(Text(f"{report.agents_story(result, config)}\n"))
+
     def summary(self):
         for config in dict.fromkeys(row[0] for row in self.rows):
             table = Table(box=box.SIMPLE_HEAD, header_style="dim", pad_edge=False)
-            for heading in ("Test", "Users at once", "First word", "Tokens/s, all", "Fast enough"):
+            for heading in ("Test", "Users at once", "First word", "Tokens/s, all", "Failed", "Fast enough"):
                 table.add_column(heading, justify="left" if heading == "Test" else "right")
             for name, label, level in self.rows:
-                if name != config:
+                if name != config or label == "agents":
                     continue
-                first, good = level["first_token_s_p50"], level["within_limits"]
+                first, share = level["first_token_s_p50"], level["within_limits"]
                 table.add_row(
                     label,
                     str(level["users"]),
                     "no reply" if first is None else f"{first:.2f} s",
                     f"{level['total_tokens_per_s']:.0f}",
-                    Text(f"{good:.0%} of replies", COLORS["model"] if good >= SHARE else ALARM),
+                    failures(level),
+                    Text(f"{share:.0%} of replies", COLORS["model"] if good(label, level) else ALARM),
                 )
             self.console.print(Text(f"\n{config}", f"bold {COLORS['server']}"))
             self.console.print(table)
+            self.agents(config)
         if self.failed:
             self.console.print(Text("✗ The run did not finish. The reason is above.", f"bold {ALARM}"))
         else:
@@ -507,6 +527,10 @@ class Game(Plain):
             f"[bold {COLORS['model']}]✓[/] The provider lists nothing left running. "
             f"Estimated cost [bold]${self.cost:.2f}[/]."
         )
+
+
+def failures(level):
+    return Text(f"{level['failed']} of {level['requests']}", ALARM if level["failed"] else COLORS["model"])
 
 
 def row_name(label, level):

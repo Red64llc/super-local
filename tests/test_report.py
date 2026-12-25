@@ -163,6 +163,6 @@ def test_agents_get_a_table_of_their_own_only_if_tested(results):
     result["workloads"]["agents"] = [step, step | {"users": 2, "cached_tokens": None}]
     path.write_text(json.dumps(result))
     section = report.build().read_text().split("## Agents at work")[1].split("##")[0]
-    known, unknown = [line.strip("| ").split(" | ") for line in section.splitlines() if name in line]
-    assert known[1:] == ["1", "360", "300", "1,400", "100", "0 of 20", "27,000"]
-    assert unknown[1:5] == ["2", "360", "-", "-"]
+    known, unknown = [line.strip("| ").split(" | ") for line in section.splitlines() if line.startswith("| us-")]
+    assert known[1:] == ["1", "360", "11.0 s", "300", "1,400", "100", "0 of 20", "27,000"]
+    assert unknown[1:6] == ["2", "360", "11.0 s", "-", "-"]

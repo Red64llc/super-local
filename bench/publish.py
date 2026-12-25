@@ -237,6 +237,33 @@ def stopwatch(c):
     return "".join(out)
 
 
+def agents(c):
+    """A section of its own, only if the run tested them."""
+    levels = c.result["workloads"].get("agents")
+    if not levels:
+        return ""
+    job = guard.load("workloads")["agents"]
+    rows = [
+        [
+            s["users"],
+            report.steps_an_hour(s),
+            report.seconds(s["latency_s_p50"]),
+            f"{s['failed']} of {s['requests']}",
+            report.number(s["peak_input_tokens"]),
+        ]
+        for s in levels
+    ]
+    return (
+        f"<section><h2>{explain('How many agents can work at once?', 'agents')}</h2>"
+        f"<p>{e(report.agents_story(c.result, c.config))}</p>"
+        + table(
+            ["Agents at once", "Steps an hour, all", "One step, median", "Failed steps", "Longest text, tokens"], rows
+        )
+        + f'<p class="note">Each agent does one job of {job["steps"]} steps, and sends everything so far again at each step. '
+        "Our limits for people who wait don't apply here. Real jobs are often longer, and pause while a program runs.</p></section>"
+    )
+
+
 def facts(c):
     """The judged rows of the report, as short lists."""
 
@@ -291,7 +318,7 @@ def all_numbers(c):
             workload,
             s["users"],
             f"{s['failed']} of {s['requests']}",
-            f"{s['within_limits']:.0%} of {s['judged']}",
+            "-" if workload == "agents" else f"{s['within_limits']:.0%} of {s['judged']}",
             n(s["first_token_s_p50"], 2),
             n(s["first_token_s_p95"], 2),
             n(s["per_token_s_p50"] and s["per_token_s_p50"] * 1000, 1),
@@ -383,6 +410,7 @@ def run_page(c, slug, published, url):
         share=f"{load.SHARE:.0%}",
         limit_ms=f"{load.PER_TOKEN_S * 1000:.0f}",
         stopwatch=stopwatch(c),
+        agents=agents(c),
         monthly=f"${c.monthly:,.0f}",
         standard=f"{report.STANDARD_INPUT:,} tokens in and {report.STANDARD_OUTPUT} out",
         facts=facts(c),
@@ -499,6 +527,14 @@ def side_by_side(columns, published):
         ("reply", "Whole reply, short question", "median", speed("chat", "latency_s_p50"), report.seconds, "min"),
         ("month", "A month, nonstop", "month", lambda c: c.monthly, "${:,.0f}".format, "min"),
     ]
+    if any("agents" in c.result["workloads"] for c, _ in columns):
+
+        def most(c):
+            if "agents" in c.result["workloads"]:
+                return (report.most_agents(c.result) or {"users": 0})["users"]
+            return None
+
+        numbers.insert(1, ("agents", "Agents at once, no failure", "agents", most, str, "max"))
     # Not every model has a score, and that must not hide which of the others is best. Strength itself gets no tick, because
     # models that are close are equal within the margin of error.
     scored = [("strength", "Strength", "max"), ("worth", "Cost for strength", "min")]
