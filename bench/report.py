@@ -99,6 +99,9 @@ class Column:
         without, routed = (v * scale for v in values)
         return f"{routed - without:+,.{digits}f} {unit} (from {without:,.{digits}f})".replace("  ", " ")
 
+    def fact(self, name):
+        return self.result["facts"].get(name) or "unknown"
+
     def load(self):
         if not self.steps:
             return UNKNOWN
@@ -158,8 +161,15 @@ def scorecard(columns, published):
             ("Long document: reply complete", lambda c: seconds(c.speed("document", "latency_s_p50"))),
             ("Next question on that document: answer starts", lambda c: c.answer("document-again")),
             ("Coding chat that keeps growing: answer starts", lambda c: c.answer("coding")),
+            ("Linux kernel of the machine", lambda c: c.fact("Linux kernel")),
+            ("NVIDIA driver of the machine", lambda c: c.fact("GPU driver")),
         ],
     )
+    out += [
+        "The kernel and the driver belong to the machine, not to our software, and may differ between providers. "
+        "A small difference in speed or load between two machines can come from them.",
+        "",
+    ]
     out += section(
         "Load (measured)",
         columns,
@@ -364,7 +374,7 @@ def details(columns):
     facts = list(dict.fromkeys(f for c in columns for f in c.result["facts"]))
     out += table(
         ["", *(c.name for c in columns)],
-        [[f, *(c.result["facts"].get(f) or "unknown" for c in columns)] for f in facts]
+        [[f, *(c.fact(f) for c in columns)] for f in facts]
         + [["Network round trip, ms", *(number(c.result["round_trip_ms"], 1) for c in columns)]],
     )
     return out
