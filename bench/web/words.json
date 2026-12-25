@@ -20,6 +20,17 @@
   "strength": "People compare two answers without knowing which model wrote them, and vote for the better one. From public scores we estimate how many of 100 votes the model would win against Claude Opus 5.6. 50 is a tie. Agents and general ability have no votes, so they show the public score. We did not measure any of this.",
   "least": "Pick a model you know. Setups whose model is clearly weaker are hidden. A model stays when its margin of error reaches the level, and when it has no score yet.",
   "worth": "The cost of 100,000 replies divided by the votes out of 100 that the model would win against Claude Opus 5.6. Lower means more strength for your money. Cheap and weak models do well here, so set the least strength you need first.",
+  "looks": "What your team is responsible for once it runs.",
+  "reads": "Who is technically able to read the text you send to the model. A contract can forbid it, but does not make it impossible.",
+  "calculated": "We multiply the amount of text by the price or by the speed we measured. Nobody has run this exact job, so take it as a first estimate.",
+  "new": "Text the model sees for the first time. 1,000 tokens are about 750 English words.",
+  "again": "An agent works in many small steps and sends the whole conversation each time. The part that did not change is remembered, so it costs less than new text.",
+  "written": "Text the model writes, including the notes it makes for itself.",
+  "enough": "An option passes when its public score reaches that of the model you choose here, within the margin of error of both. Others measured the scores, not us.",
+  "readspeed": "From our test with one person: the length of a long document divided by the wait for the first word.",
+  "rereadspeed": "The same, for the next question about a document that the server still remembers.",
+  "writespeed": "Tokens written each second for everybody together. When people wait for the answer, we count only the largest crowd that was served within our limits.",
+
   "GPQA Diamond": "A public exam with hard multiple-choice questions in biology, physics and chemistry. The score is the percentage answered correctly.",
 
   "GPU server": "The computer with the graphics card (GPU) that does the work. The card's memory decides which models fit.",

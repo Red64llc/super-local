@@ -37,7 +37,11 @@
       "usd_per_million_input": 4,
       "usd_per_million_output": 20,
       "source": "https://platform.claude.com/docs/en/about-claude/pricing",
-      "read_on": "2026-12-24"
+      "read_on": "2026-12-24",
+      "usd_per_million_cached": 0.2,
+      "usd_per_million_cache_write": 5,
+      "company": "US",
+      "servers": null
     },
     {
       "model": "Claude Sonnet 5.6",
@@ -45,7 +49,29 @@
       "usd_per_million_input": 2,
       "usd_per_million_output": 10,
       "source": "https://platform.claude.com/docs/en/about-claude/pricing",
-      "read_on": "2026-12-24"
+      "read_on": "2026-12-24",
+      "usd_per_million_cached": 0.1,
+      "usd_per_million_cache_write": 2.5,
+      "company": "US",
+      "servers": null
+    },
+    {
+      "model": "Claude Haiku 5.5",
+      "seller": "Anthropic",
+      "usd_per_million_input": 0.1,
+      "usd_per_million_output": 0.5,
+      "usd_per_million_cached": 0.01,
+      "usd_per_million_cache_write": 0.125,
+      "long_prompts": {
+        "usd_per_million_input": 0.5,
+        "usd_per_million_output": 2.5,
+        "usd_per_million_cached": 0.05,
+        "usd_per_million_cache_write": 0.625
+      },
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "read_on": "2026-12-25",
+      "company": "US",
+      "servers": null
     },
     {
       "model": "GPT-6.3 Astra",
@@ -53,7 +79,10 @@
       "usd_per_million_input": 8,
       "usd_per_million_output": 40,
       "source": "https://developers.openai.com/api/docs/pricing",
-      "read_on": "2026-12-20"
+      "read_on": "2026-12-20",
+      "usd_per_million_cached": 0.4,
+      "company": "US",
+      "servers": null
     },
     {
       "model": "GPT-6.2 Sol",
@@ -61,7 +90,10 @@
       "usd_per_million_input": 2,
       "usd_per_million_output": 10,
       "source": "https://developers.openai.com/api/docs/pricing",
-      "read_on": "2026-12-20"
+      "read_on": "2026-12-20",
+      "usd_per_million_cached": 0.1,
+      "company": "US",
+      "servers": null
     },
     {
       "model": "Mistral Large 4",
@@ -69,7 +101,10 @@
       "usd_per_million_input": 0.7,
       "usd_per_million_output": 2.1,
       "source": "https://docs.mistral.ai/inference/pricing",
-      "read_on": "2026-12-24"
+      "read_on": "2026-12-24",
+      "usd_per_million_cached": 0.07,
+      "company": "France",
+      "servers": null
     },
     {
       "model": "Mistral 5 Flash",
@@ -77,7 +112,10 @@
       "usd_per_million_input": 0.21,
       "usd_per_million_output": 0.6,
       "source": "https://docs.mistral.ai/inference/pricing",
-      "read_on": "2026-12-24"
+      "read_on": "2026-12-24",
+      "usd_per_million_cached": 0.025,
+      "company": "France",
+      "servers": null
     },
     {
       "model": "Qwen3.8 27B at DeepInfra",
@@ -86,7 +124,10 @@
       "usd_per_million_output": 1.875,
       "source": "https://deepinfra.com/pricing",
       "read_on": "2026-12-24",
-      "same_as": "Qwen3.8 27B"
+      "same_as": "Qwen3.8 27B",
+      "usd_per_million_cached": 0.0375,
+      "company": "US",
+      "servers": null
     },
     {
       "model": "Qwen4 35B-A3B at DeepInfra",
@@ -95,7 +136,9 @@
       "usd_per_million_output": 0.36,
       "source": "https://deepinfra.com/pricing",
       "read_on": "2026-12-24",
-      "same_as": "Qwen4 35B-A3B"
+      "same_as": "Qwen4 35B-A3B",
+      "company": "US",
+      "servers": null
     },
     {
       "model": "gpt-oss-120b on Amazon Bedrock, Sydney",
@@ -104,7 +147,54 @@
       "usd_per_million_output": 0.618,
       "source": "https://aws.amazon.com/bedrock/pricing/",
       "read_on": "2026-12-24",
-      "same_as": "gpt-oss-120b"
+      "same_as": "gpt-oss-120b",
+      "company": "US",
+      "servers": "Australia"
+    },
+    {
+      "model": "Qwen3.8 27B at Scaleway",
+      "seller": "Scaleway",
+      "eur_per_million_input": 0.6,
+      "eur_per_million_output": 3.3,
+      "eur_per_million_cached": 0.12,
+      "source": "https://www.scaleway.com/en/pricing/model-as-a-service/",
+      "read_on": "2026-12-25",
+      "same_as": "Qwen3.8 27B",
+      "company": "France",
+      "servers": "France"
+    },
+    {
+      "model": "gpt-oss-120b at Scaleway",
+      "seller": "Scaleway",
+      "eur_per_million_input": 0.15,
+      "eur_per_million_output": 0.6,
+      "source": "https://www.scaleway.com/en/pricing/model-as-a-service/",
+      "read_on": "2026-12-25",
+      "same_as": "gpt-oss-120b",
+      "company": "France",
+      "servers": "France"
+    },
+    {
+      "model": "Qwen3.8 27B at OVHcloud",
+      "seller": "OVHcloud",
+      "eur_per_million_input": 0.4,
+      "eur_per_million_output": 2.7,
+      "source": "https://www.ovhcloud.com/en-ie/public-cloud/ai-endpoints/catalog/",
+      "read_on": "2026-12-25",
+      "same_as": "Qwen3.8 27B",
+      "company": "France",
+      "servers": "Europe"
+    },
+    {
+      "model": "gpt-oss-120b at OVHcloud",
+      "seller": "OVHcloud",
+      "eur_per_million_input": 0.08,
+      "eur_per_million_output": 0.4,
+      "source": "https://www.ovhcloud.com/en-ie/public-cloud/ai-endpoints/catalog/",
+      "read_on": "2026-12-25",
+      "same_as": "gpt-oss-120b",
+      "company": "France",
+      "servers": "Europe"
     }
   ]
 }

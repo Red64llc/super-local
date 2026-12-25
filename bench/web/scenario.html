@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+$meta
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="front">
+  <p class="top"><a href="../index.html">← All scenarios</a> <a href="../compare/index.html">Every setup we tested</a></p>
+  <h1>$title</h1>
+  <form id="ask" class="ask">$sentence</form>
+  <article class="answer" id="answer" aria-live="polite">
+    <h2 id="pick"></h2>
+    <p id="why"></p>
+    <p id="warn" class="warn" hidden></p>
+    <dl id="facts"></dl>
+    <p class="sure">Calculated from prices, our own tests and published studies. Nobody has run this exact job, so take it as a first estimate.</p>
+  </article>
+</header>
+<main>
+<section>
+  <h2>If something else matters more</h2>
+  <div class="options" id="others"></div>
+  <div id="busy"></div>
+  <div id="range"></div>
+</section>
+<section class="feel">
+  <div>
+    <h2>What could surprise you</h2>
+    <ul class="dots">$surprises</ul>
+  </div>
+  <div>
+    <h2>Try it small first</h2>
+    <ol class="how">$first</ol>
+  </div>
+</section>
+<section>
+  <h2>What you need besides the model</h2>
+  <p>None of this is in the cost above.</p>
+  <dl class="parts">$parts</dl>
+</section>
+<section>
+  <h2>The details</h2>
+  <details id="sums"><summary>How we calculated it, and change our assumptions</summary>
+    <form id="more">
+      <p>We estimate how much text the model reads and writes, then multiply by a price or divide by a speed.</p>
+      <div class="scroll"><table class="sums"><thead><tr><th class="name">The work</th><th>How often</th><th>[[New tokens|new]]</th><th>[[Read again|again]]</th><th>[[Written|written]]</th></tr></thead><tbody id="jobs"></tbody></table></div>
+      <div id="reasons"></div>
+      <div class="extra" id="extra"></div>
+      <p class="pick"><label for="need">[[The model must be at least as strong as|enough]]</label> <select id="need" name="need"></select></p>
+      <p class="note">$need_why</p>
+      <p><button type="button" id="reset" class="plain-button">Back to our numbers</button></p>
+    </form>
+    <h3>The speeds of your own server</h3>
+    <div class="scroll"><table><thead><tr><th class="name">Setup</th><th>[[Reads, tokens a second|readspeed]]</th><th>[[Reads again|rereadspeed]]</th><th>[[Writes|writespeed]]</th><th>Where the speed comes from</th></tr></thead><tbody id="speeds"></tbody></table></div>
+    <p class="note">We add the three times up. A real server does them partly at once, but it also gets slower with long texts and many tasks, which we have not tested. So the true number of servers can be higher or lower.</p>
+  </details>
+  <details><summary>Every option, cheapest first</summary>
+    <div class="scroll"><table class="versus" id="all"><thead><tr><th class="name">Option</th><th>Cost, $unit</th><th>Strength in $work</th><th>Does it fit?</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">Setups without a test result are missing here, because we don't know how much work they can do. Strength: $credits. Mostly measured with reasoning on, while our own runs have it off or low, so expect less from your own server.</p>
+  </details>
+  <details><summary>Our sources</summary><ul class="plain">$sources</ul></details>
+</section>
+</main>
+<footer>© 2026 Red64 · yacin@red64.io</footer>
+<script type="application/json" id="data">$data</script>
+<script src="../info.js"></script>
+<script src="../plan.js"></script>
+<script src="../scenario.js"></script>
+</body>
+</html>

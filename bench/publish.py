@@ -1,4 +1,5 @@
-"""The public pages: one for each saved result, and a first page that compares them.
+"""The public pages: a first page with scenarios, one page for each scenario, one that compares every setup, and one for
+each saved result.
 
 `build` only writes files on this computer. `publish` sends saved results to GitHub, after asking, and a workflow there
 (.github/workflows/pages.yml) builds the same pages from them. Every number comes from a result file or from config/, with
@@ -14,7 +15,7 @@ from string import Template
 
 from rich.prompt import Confirm
 
-from . import go, guard, load, report, strength
+from . import go, guard, load, report, scenarios, strength
 from .game import COLORS, SHIRTS, SKIN
 from .paths import ROOT
 
@@ -377,7 +378,7 @@ def run_page(c, slug, published, url):
         story=e(text),
         day=e(c.result["date"]),
         picture=picture(stack(c)),
-        data=json.dumps(data(c, published)).replace("<", "\\u003c"),
+        data=inline(data(c, published)),
         limit_s=f"{load.FIRST_TOKEN_S:g}",
         share=f"{load.SHARE:.0%}",
         limit_ms=f"{load.PER_TOKEN_S * 1000:.0f}",
@@ -409,11 +410,11 @@ def card(c, slug):
     ]
     people = "<i></i>" * (best["users"] if best else 0)
     return (
-        f'<article class="card" data-setup="{e(slug)}"><h2><a href="{e(slug)}/index.html">{e(name(c))}</a></h2>'
+        f'<article class="card" data-setup="{e(slug)}"><h2><a href="../{e(slug)}/index.html">{e(name(c))}</a></h2>'
         f"<p>{e(ENGINES.get(c.config['engine'], c.config['engine']))}, {e(precision(c))}, "
         f"{e(c.provider['company'])}</p><div class='people' aria-hidden='true'>{people}</div>"
         f"<dl>{''.join(f'<div><dt>{explain(k, word)}</dt><dd>{e(v)}</dd></div>' for k, word, v in figures)}</dl>"
-        f'<p>{e(story(c))}</p><a class="open" href="{e(slug)}/index.html">Open the report</a></article>'
+        f'<p>{e(story(c))}</p><a class="open" href="../{e(slug)}/index.html">Open the report</a></article>'
     )
 
 
@@ -516,7 +517,8 @@ def side_by_side(columns, published):
             text = c.load().partition(":")[0] if key == "chats" else report.UNKNOWN if v is None else show(v)
             cells.append(f'<td data-value="{"" if v is None else v}"><span>{e(text)}</span></td>')
         body.append(
-            f'<tr data-setup="{e(slug)}"><th class="name"><a href="{e(slug)}/index.html">{e(c.model["name"])}, {e(precision(c))}</a>'
+            f'<tr data-setup="{e(slug)}"><th class="name"><a href="../{e(slug)}/index.html">{e(c.model["name"])}, '
+            f"{e(precision(c))}</a>"
             f"<small>{e(engine)} on {e(gpu(c))}, {e(c.result['location'] or 'place unknown')}"
             f"</small></th>{''.join(cells)}{strength_cells(strengths[slug][first])}</tr>"
         )
@@ -550,21 +552,102 @@ def side_by_side(columns, published):
         replies=f"{data['replies']:,}",
         domain=e(data["domains"][first]["name"]),
         credits=credits(data, dated=True),
-        data=json.dumps(page).replace("<", "\\u003c"),
+        data=inline(page),
     )
 
 
-def first_page(columns, older, published, url):
-    tested = {c.name for c, _ in columns}
-    waiting = [guard.configuration(p.stem) for p in sorted(guard.CONFIGS.glob("*.json")) if p.stem not in tested]
-    count = f"{len(tested)} of {len(tested) + len(waiting)} setups tested so far"
+def tested(columns):
+    names = {c.name for c, _ in columns}
+    return f"{len(names)} of {len(names | {p.stem for p in guard.CONFIGS.glob('*.json')})} setups tested so far"
+
+
+def inline(value):
+    """Data for a script in the page, which no text in it can end early."""
+    return json.dumps(value).replace("<", "\\u003c")
+
+
+def ask(s):
+    """The reader's own sentence, with a field for each number and choice in it."""
+
+    def field(match):
+        key = match[1]
+        if key in s["inputs"]:
+            x = s["inputs"][key]
+            size = max(3, len(f"{x['value']:,}") + 1)
+            return (
+                f'<input id="{key}" name="{key}" value="{x["value"]:,}" inputmode="decimal" autocomplete="off" '
+                f'aria-label="{e(x["label"])}" style="width:{size}ch">'
+            )
+        choice = s["choices"].get(key) or {"label": f"May {s['text']} go to a company that runs the AI?"}
+        options = choice.get("options", {"yes": "may", "no": "may not"})
+        shown = "".join(f'<option value="{e(k)}">{e(text)}</option>' for k, text in options.items())
+        return f'<select id="{key}" name="{key}" aria-label="{e(choice["label"])}">{shown}</select>'
+
+    return re.sub(r"\{(\w+)\}", field, e(s["sentence"]))
+
+
+def scenario_page(key, data, url):
+    s, known = data["scenarios"][key], words()
+    title, text = s["title"], f"{s['example']}. What to use, what it costs, and what nobody knows yet."
+
+    def items(texts):
+        return "".join(f"<li>{e(x)}</li>" for x in texts)
+
+    used = ("calculated", "first", "reads", "looks")
+    return fill(
+        "scenario.html",
+        meta=meta(title, text, f"{key}/", url),
+        title=e(title),
+        sentence=ask(s),
+        surprises=items(s["surprises"]),
+        first=items(s["first"]),
+        parts="".join(f"<div><dt>{e(name_)}</dt><dd>{e(what)}</dd></div>" for name_, what in s["parts"]),
+        need_why=e(s["need_why"]),
+        unit=e(s["unit"]),
+        work=e(s["work"]),
+        credits=credits(guard.load("strength"), dated=True),
+        sources="".join(f'<li><a href="{e(address)}">{e(label)}</a></li>' for label, address in s["sources"])
+        + "".join(
+            f'<li><a href="{e(address)}">Prices of {e(seller)}</a>, read {e(day)}</li>'
+            for seller, address, day in sorted(
+                {(o["seller"], o["source"], o["read_on"]) for o in data["options"] if o["kind"] == "hosted"}
+            )
+        ),
+        data=inline(data | {"scenario": key, "scenarios": {key: s}, "words": {w: known[w] for w in used}}),
+    )
+
+
+def first_page(data, columns, url):
+    title = "What do you want AI to do for your company?"
+    cards = "".join(
+        f'<a class="scenario" data-scenario="{e(key)}" href="{e(key)}/index.html"><h2>{e(s["title"])}</h2>'
+        f'<p>{e(s["example"])}</p><p class="answer-label">Our answer today</p>'
+        '<p class="short"></p><p class="own"></p><b>See why, and use your numbers</b></a>'
+        for key, s in data["scenarios"].items()
+    )
+    count = tested(columns)
+    text = f"Pick a scenario and get one clear answer: a hosted service or your own server, and what it costs. {count}."
+    return fill(
+        "index.html",
+        meta=meta(title, text, "", url),
+        title=e(title),
+        count=e(count),
+        scenarios=cards,
+        data=inline(data),
+    )
+
+
+def comparison_page(columns, older, published, url):
+    done = {c.name for c, _ in columns}
+    waiting = [guard.configuration(p.stem) for p in sorted(guard.CONFIGS.glob("*.json")) if p.stem not in done]
+    count = tested(columns)
     past = "".join(
-        f'<li><a href="{e(slug)}/index.html">{e(name(c))}, {e(c.result["date"])}</a></li>' for c, slug in older
+        f'<li><a href="../{e(slug)}/index.html">{e(name(c))}, {e(c.result["date"])}</a></li>' for c, slug in older
     )
     title = "Which self-hosted AI setup fits you?"
     return fill(
-        "index.html",
-        meta=meta(title, f"Real tests on rented GPU servers: speed, load, cost and control. {count}.", "", url),
+        "comparison.html",
+        meta=meta(title, f"Real tests on rented GPU servers: speed, load, cost and control. {count}.", "compare/", url),
         title=e(title),
         count=e(count),
         cards="".join(card(c, slug) for c, slug in columns) or "<p>Nothing has been tested yet.</p>",
@@ -585,13 +668,14 @@ def build(folder=None, url=""):
     folder = folder or SITE
     paths = sorted(report.RESULTS.glob("*.json"))
     results = [read(path) for path in paths]
-    limits, published = guard.load("limits"), guard.load("published")
+    limits = guard.load("limits")
+    published = report.published(limits)
     newest = {r["config"]: r for r in sorted(results, key=lambda r: r["started"])}
     current = list(newest.values())
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
-    for name_ in ("style.css", "run.js", "info.js", "compare.js"):
+    for name_ in ("style.css", "run.js", "info.js", "compare.js", "plan.js", "scenario.js"):
         shutil.copy(WEB / name_, folder / name_)
     shown, older, pages = [], [], {}
     for path, result in zip(paths, results, strict=True):
@@ -602,7 +686,12 @@ def build(folder=None, url=""):
         shutil.copy(path, folder / path.stem / "result.json")
         (shown if newest[result["config"]] is result else older).append((c, path.stem))
     first = folder / "index.html"
-    first.write_text(first_page(shown, older, published, url), encoding="utf-8")
+    data_ = scenarios.page_data(shown, published, limits)
+    first.write_text(first_page(data_, shown, url), encoding="utf-8")
+    others = {key: scenario_page(key, data_, url) for key in data_["scenarios"]}
+    for key, text in (others | {"compare": comparison_page(shown, older, published, url)}).items():
+        (folder / key).mkdir()
+        (folder / key / "index.html").write_text(text, encoding="utf-8")
     return first, pages
 
 
