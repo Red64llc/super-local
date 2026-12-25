@@ -151,3 +151,18 @@ def test_break_even_is_true_at_every_volume(results, monkeypatch, per_reply):
     if len(said) == 3:
         assert not cheaper(end + 1)
         assert not cheaper(always - 1)
+
+
+def test_agents_get_a_table_of_their_own_only_if_tested(results):
+    name = "us-l40s-qwen3.8-vllm-8bit"
+    write(results, name, [STEP])
+    assert "Agents at work" not in report.build().read_text()
+    path = results / f"{name}-1.json"
+    result = json.loads(path.read_text())
+    step = STEP | {"input_tokens": 17000.0, "cached_tokens": 14000.0, "peak_input_tokens": 27000}
+    result["workloads"]["agents"] = [step, step | {"users": 2, "cached_tokens": None}]
+    path.write_text(json.dumps(result))
+    section = report.build().read_text().split("## Agents at work")[1].split("##")[0]
+    known, unknown = [line.strip("| ").split(" | ") for line in section.splitlines() if name in line]
+    assert known[1:] == ["1", "360", "300", "1,400", "100", "0 of 20", "27,000"]
+    assert unknown[1:5] == ["2", "360", "-", "-"]

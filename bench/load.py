@@ -19,6 +19,8 @@ from .paths import ROOT
 FIRST_TOKEN_S = 3
 PER_TOKEN_S = 0.08
 SHARE = 0.95
+# Nobody waits for each step of an agent, so those tests go on for as long as more users get at least this much more done.
+GAIN = 1.1
 
 WORDS = [
     "server",
@@ -89,6 +91,12 @@ def chats(workload, seed, requests):
             out.append(messages)
             messages = [*messages, {"role": "assistant", "content": text(f"{seed}-{i}-reply", workload["turn_words"])}]
         return out
+    if kind == "jobs":  # one per agent, each a chat that grows. EvalScope puts the server's own replies in between
+        steps, out = workload["steps"], []
+        for job in range(requests // steps):
+            words = [workload["input_words"], *spread(steps - 1, workload["turn_words"], 0.5, f"{seed}-{job}")]
+            out.append([user(question(f"{seed}-{job}-{i}", n)) for i, n in enumerate(words)])
+        return [[user(question(f"{seed}-warmup", 50))], *out]
     raise ValueError(f"Unknown kind of workload: {kind}")
 
 
@@ -101,36 +109,62 @@ def lengths(requests):
 
     With equal lengths, all users would finish and start again at the same moment, over and over.
     """
-    spread = [round(300 + 400 * (i + 0.5) / requests) for i in range(requests)]
-    random.Random(requests).shuffle(spread)
-    return spread
+    return spread(requests, 500, 0.4, requests)
+
+
+def spread(count, middle, share, seed):
+    """Whole numbers evenly spread around the middle, up to this share above and below it, in a mixed order."""
+    out = [round(middle * (1 - share + 2 * share * (i + 0.5) / count)) for i in range(count)]
+    random.Random(seed).shuffle(out)
+    return out
+
+
+def goes_on(workload, levels):
+    """Whether to test the next number of users, after these steps."""
+    last = levels[-1]
+    if workload.get("until") != "no gain":
+        return last["within_limits"] >= SHARE
+    return not last["failed"] and (len(levels) == 1 or last["requests_per_s"] >= GAIN * levels[-2]["requests_per_s"])
 
 
 def run(url, key, request, workload, out, seed, timeout):
-    """Yield one result per number of users, and stop after the first step that is too slow."""
+    """Yield one result per number of users, and stop when more users make no sense."""
     out.mkdir(parents=True)
+    levels = []
     for users, requests in zip(workload["users"], workload["requests"], strict=True):
         warmup, *measured = chats(workload, f"{seed}-{users}", requests)
         # A separate test: EvalScope's own warm-up takes a user slot and lowers the measured throughput.
         level(url, key, request, [warmup], [16], out / f"users-{users}-warmup", timeout, 1)
-        result = level(url, key, request, measured, lengths(requests), out / f"users-{users}", timeout, users)
-        yield result
-        if result["within_limits"] < SHARE:
+        limits = workload["reply_tokens"] if workload["kind"] == "jobs" else lengths(requests)
+        levels.append(level(url, key, request, measured, limits, out / f"users-{users}", timeout, users))
+        yield levels[-1]
+        if not goes_on(workload, levels):
             return
 
 
 def level(url, key, request, conversations, max_tokens, folder, timeout, users):
+    """One step. With a list of reply lengths, each conversation is one request. With one length for all, each is a job:
+    its messages are sent one after the other, each with everything before it.
+    """
     folder.mkdir()
     prompts = folder / "prompts.jsonl"
-    with prompts.open("w") as f:
-        for messages, limit in zip(conversations, max_tokens, strict=True):
-            f.write(json.dumps({"messages": messages, "max_tokens": limit, **request}) + "\n")
+    if isinstance(max_tokens, list):
+        lines = [
+            {"messages": messages, "max_tokens": limit, **request}
+            for messages, limit in zip(conversations, max_tokens, strict=True)
+        ]
+        kind = {"dataset": "line_by_line"}
+    else:  # EvalScope starts a new turn where it finds a reply, and sends the real reply instead of this one
+        lines = [[m for step in job for m in (step, {"role": "assistant", "content": ""})] for job in conversations]
+        kind = {"dataset": "custom_multi_turn", "multi_turn": True, "max_tokens": max_tokens, "extra_args": request}
+        kind["db_commit_interval"] = 1  # its progress file counts jobs only, so `bench go` counts the saved steps
+    prompts.write_text("".join(json.dumps(line) + "\n" for line in lines))
     settings = {
         "model": SERVED_NAME,
         "url": url,
         "api": "openai",
         "stream": True,
-        "dataset": "line_by_line",
+        **kind,
         "dataset_path": str(prompts),
         "number": len(conversations),
         "parallel": users,
@@ -155,6 +189,12 @@ def level(url, key, request, conversations, max_tokens, folder, timeout, users):
     return read(folder, users)
 
 
+def steps_done(folder):
+    """How many steps of the running jobs are finished."""
+    with contextlib.closing(sqlite3.connect(f"{(folder / 'benchmark_data.db').as_uri()}?mode=ro", uri=True)) as db:
+        return db.execute("SELECT count(*) FROM result").fetchone()[0]
+
+
 def read(folder, users):
     path = next(folder.rglob("benchmark_summary.json"))
     summary = json.loads(path.read_text())
@@ -165,6 +205,8 @@ def read(folder, users):
     judged = rows[users if users > 1 else 0 :]
     good = [r for r in rows if r["success"]]
     timed = [r for r in judged if r["success"]]
+    # Engines may leave the count out of a reply when nothing was reused, so one count shows that this engine reports it.
+    reports_cache = any(r["cached_tokens"] is not None for r in good)
     answers = [a for a in map(first_answer_s, timed) if a is not None]
     return {
         "users": users,
@@ -182,6 +224,8 @@ def read(folder, users):
         "total_tokens_per_s": summary["Output Throughput (tok/s)"],
         "requests_per_s": summary["Req Throughput (req/s)"],
         "input_tokens": mean([r["prompt_tokens"] for r in good]),
+        "cached_tokens": mean([r["cached_tokens"] or 0 for r in good]) if reports_cache else None,
+        "peak_input_tokens": max((r["prompt_tokens"] for r in good), default=None),
         "output_tokens": mean([r["completion_tokens"] for r in good]),
     }
 

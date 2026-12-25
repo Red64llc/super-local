@@ -17,6 +17,7 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     key = "test-key"
     first_token_s = FIRST_TOKEN_S
+    remembers = True
     requests: ClassVar = []
 
     def log_message(self, *args):
@@ -65,6 +66,8 @@ class Handler(BaseHTTPRequestHandler):
         self.chunk({}, finish_reason="stop")
         total = REASONING + ANSWER
         usage = {"prompt_tokens": 1000, "completion_tokens": total, "total_tokens": 1000 + total}
+        if self.remembers and len(body["messages"]) > 1:  # like vLLM, says nothing when nothing was reused
+            usage["prompt_tokens_details"] = {"cached_tokens": 800}
         self.event({"id": "1", "object": "chat.completion.chunk", "model": "bench", "choices": [], "usage": usage})
         self.event("[DONE]")
         self.wfile.write(b"0\r\n\r\n")

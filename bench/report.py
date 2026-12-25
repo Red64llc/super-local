@@ -241,6 +241,8 @@ def scorecard(columns, published):
             "A small or negative difference can be chance.",
             "",
         ]
+    if any("agents" in c.result["workloads"] for c in columns):
+        out += agents(columns)
     out += section(
         "Recovery (measured)",
         columns,
@@ -490,6 +492,39 @@ def spent():
             f"deleted: {', '.join(held)}. `uv run bench down` settles them."
         )
     return text
+
+
+def agents(columns):
+    """What a server gets done for programs that take many steps, for each number of them at once."""
+    job = guard.load("workloads")["agents"]
+    rows = []
+    for c in columns:
+        for s in c.result["workloads"].get("agents", []):
+            rate, again = s["requests_per_s"], s["cached_tokens"]
+            rows.append(
+                [
+                    c.name,
+                    str(s["users"]),
+                    number(rate * 3600),
+                    number(None if again is None else (s["input_tokens"] - again) * rate),
+                    number(None if again is None else again * rate),
+                    number(s["total_tokens_per_s"]),
+                    f"{s['failed']} of {s['requests']}",
+                    number(s["peak_input_tokens"]),
+                ]
+            )
+    head = ["Configuration", "Agents at once", "Steps finished per hour", "New tokens read per second"]
+    head += ["Tokens read again per second", "Tokens written per second", "Failed steps", "Longest text, tokens"]
+    return [
+        "## Agents at work (measured)",
+        "",
+        *table(head, rows),
+        f"Each agent does one job of {job['steps']} steps. Every step sends the whole job so far again, and adds a new text. "
+        "The engine can remember what it has read before: those tokens count as read again. The test stops at the first "
+        f"failure, or when more agents finish less than {load.GAIN - 1:.0%} more. Real jobs are often longer, and pause "
+        "between steps while a program runs. More agents may fit if the engine is started with room for more text.",
+        "",
+    ]
 
 
 def build():
