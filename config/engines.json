@@ -1,7 +1,7 @@
 {
   "vllm": {
-    "image": "ghcr.io/red64llc/super-local:vllm-0.35.0-2",
-    "base": "vllm/vllm-openai:v0.35.0@sha256:2bc6605febd23ee04e059289f098f85346c403fb43c674df16279ed1aeb7d9ff",
+    "image": "ghcr.io/red64llc/super-local:vllm-0.35.0-3",
+    "base": "runpod/vllm-openai:2.0.1-vllmv0.35.0@sha256:6a9d2c76c75d1d397981620b6ad62599d863341bacdf385d5be810eb51c80e14",
     "version": "0.35.0",
     "min_cuda": "13.2",
     "license": "Apache 2.0"

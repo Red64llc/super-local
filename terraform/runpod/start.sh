@@ -8,6 +8,7 @@ elif ! command -v sshd >/dev/null; then
 	apt-get update -q
 	apt-get install -yq --no-install-recommends openssh-server
 fi
+ssh-keygen -A # keys of its own for this machine, if the image came without
 mkdir -p /run/sshd /root/.ssh
 chmod 700 /root/.ssh
 printf '%s\n' "$SSH_PUBLIC_KEY" > /root/.ssh/authorized_keys

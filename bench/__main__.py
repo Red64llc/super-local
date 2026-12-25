@@ -10,7 +10,7 @@ import time
 
 from dotenv import load_dotenv
 
-from . import guard, load, providers, report
+from . import guard, linux, load, providers, report
 from .paths import RESULTS, ROOT, RUNS
 from .stack import Leftover, Stack, no_interrupts, sweep
 
@@ -181,6 +181,16 @@ def cmd_check(args):
     return 1 if failed or (found and not args.delete_expired) else 0
 
 
+def cmd_image(args):
+    if args.delete:
+        linux.delete()
+        print("Deleted from your Scaleway account.")
+    else:
+        print("Copying our Linux image from GitHub to your Scaleway account. This can take many minutes.", flush=True)
+        linux.copy()
+        print("Copied. Scaleway charges for storing it, until you run: uv run bench image --delete")
+
+
 def cmd_catalog(args):
     for line in providers.ALL[args.provider]().catalog():
         print(line)
@@ -219,6 +229,8 @@ def main():
     c = add("check", cmd_check, "ask the providers whether anything is still running")
     c.add_argument("providers", nargs="*", help="default: every provider you have a key for")
     c.add_argument("--delete-expired", action="store_true")
+    c = add("image", cmd_image, "copy our hardened Linux image into your Scaleway account, needed once")
+    c.add_argument("--delete", action="store_true", help="delete that copy")
     c = add("catalog", cmd_catalog, "list a provider's machine types and prices")
     c.add_argument("provider", choices=["scaleway"])
     add("report", cmd_report, "rebuild the comparison report")

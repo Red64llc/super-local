@@ -2283,8 +2283,6 @@ name = "super-local"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "ansible-core", version = "2.21.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "ansible-core", version = "2.22.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
     { name = "certifi" },
     { name = "evalscope", extra = ["perf"] },
     { name = "python-dotenv" },
@@ -2292,6 +2290,8 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "ansible-core", version = "2.21.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "ansible-core", version = "2.22.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
     { name = "ansible-lint" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -2300,7 +2300,6 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ansible-core", specifier = "~=2.20" },
     { name = "certifi" },
     { name = "evalscope", extras = ["perf"], specifier = "~=1.16.0" },
     { name = "python-dotenv", specifier = ">=1.0" },
@@ -2308,6 +2307,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "ansible-core", specifier = "~=2.20" },
     { name = "ansible-lint" },
     { name = "pytest" },
     { name = "pytest-cov" },
