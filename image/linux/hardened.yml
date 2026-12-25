@@ -76,13 +76,13 @@
           - libnvidia-container1={{ container_toolkit }}
         install_recommends: false
 
+    # apt never removes the headers of the running kernel by itself, and they keep the compiler. So they are named here.
     - name: Keep the built module, and remove the compiler and the key that signed it
       ansible.builtin.shell: |
         set -eu
         modules=/lib/modules/$(uname -r)
         cp -r "$modules/updates/dkms" /root/built
         apt-mark manual firmware-nvidia-gsp nvidia-kernel-support
-        # apt never removes the running kernel's headers by itself, and they keep the compiler. So they are named here.
         DEBIAN_FRONTEND=noninteractive apt-get purge -yq --autoremove nvidia-kernel-open-dkms dkms make g++ gcc gcc-14 \
           binutils libc6-dev perl 'linux-headers-*' 'linux-kbuild-*'
         rm -rf /var/lib/dkms

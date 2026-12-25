@@ -46,6 +46,6 @@ jobs:
             terraform -chdir=terraform/$module init -backend=false -input=false -lockfile=readonly
             terraform -chdir=terraform/$module validate
           done
-      - run: uv run ansible-galaxy collection install -r image/linux/requirements.yml
+      - run: uv run ansible-galaxy collection install --no-deps -r image/linux/requirements.yml
       - run: uv run ansible-lint image/linux/hardened.yml
       - run: shellcheck --shell=bash terraform/runpod/start.sh tests/pod/engine tests/pod/ollama image/linux/*.sh
