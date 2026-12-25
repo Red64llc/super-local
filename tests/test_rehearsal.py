@@ -65,6 +65,8 @@ class Api(BaseHTTPRequestHandler):
 @pytest.fixture(scope="module")
 def image():
     """Our real layer, as image/Dockerfile builds it, on a small stand-in for an engine's image."""
+    if os.environ.get("TEST_POD_IS_BUILT") == "true":  # GitHub keeps it from an earlier run with the same files
+        return
     network = ["--network=host", "--build-arg=HTTPS_PROXY"]
     if os.environ.get("SSL_CERT_FILE"):  # behind a company proxy with a certificate of its own
         network.append(f"--secret=id=ca,src={os.environ['SSL_CERT_FILE']}")

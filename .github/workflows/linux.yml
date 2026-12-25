@@ -4,7 +4,7 @@ name: Build the Linux image
 on:
   workflow_dispatch:
   push:
-    paths: [image/linux/**, terraform/scaleway/cloud-init.yaml, bench/engines.py, tests/test_linux_image.py, .github/workflows/linux.yml]
+    paths: [image/linux/**, terraform/scaleway/cloud-init.yaml] # it takes 24 minutes, so only when the image itself changes
 permissions:
   contents: read
 concurrency: linux
