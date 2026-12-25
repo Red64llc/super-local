@@ -78,10 +78,28 @@ uv sync
 uv run bench plan us-3090-qwen3.8-llamacpp-4bit
 ```
 
+**Make a key.** At [Runpod](https://console.runpod.io), open Settings, then API keys, then Create API key:
+
+| On that screen | Choose |
+|---|---|
+| Expires | A date. A key that expires does less harm if it leaks |
+| Developer API | **Read** and **Write** for **Pods**, and nothing else |
+| GraphQL API | No access |
+| Serverless endpoints | No access |
+
+Copy the key when it is shown, and put it in a file named `.env`:
+
+```sh
+cp .env.example .env         # then open .env and paste the key after RUNPOD_API_KEY=
+uv run bench check runpod    # free: shows whether the key can read
+```
+
+Terraform may warn that "Reading the deprecated pod attributes from the GraphQL API failed". That is expected with this key,
+and harmless. For Scaleway, see [Keys](docs/how-it-works.md#keys).
+
 **Run it.** This rents a real machine, and the provider bills you:
 
 ```sh
-cp .env.example .env    # then open .env and fill in your own provider key
 uv run bench run us-3090-qwen3.8-llamacpp-4bit
 uv run bench check      # is anything still running?
 ```
