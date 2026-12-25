@@ -2,7 +2,7 @@ import itertools
 
 import pytest
 
-from bench import load
+from bench import engines, guard, load
 from tests import mock_server
 
 
@@ -86,3 +86,55 @@ def test_percentile_handles_few_values():
     assert load.percentile([], 50) is None
     assert load.percentile([None, 3], 95) == 3
     assert load.percentile([1, 2, 3], 50) == 2
+
+
+JOBS = {
+    "kind": "jobs", "until": "no gain", "input_words": 100, "turn_words": 20, "steps": 3, "reply_tokens": 460,
+    "users": [1, 2], "requests": [3, 6],
+}  # fmt: skip
+
+
+def test_agents_send_everything_again_with_the_servers_own_replies(model_server, tmp_path):
+    one, two = run(model_server, tmp_path, JOBS)
+    assert (one["requests"], two["requests"], two["failed"]) == (3, 6, 0)
+    assert one["cached_tokens"] == pytest.approx(1600 / 3)  # the first step of a job has nothing to reuse
+    assert one["peak_input_tokens"] == 1000
+    assert two["requests_per_s"] > 1.5 * one["requests_per_s"]
+    warmup, *steps = mock_server.Handler.requests[:4]
+    assert len(warmup["messages"]) == 1
+    assert [len(s["messages"]) for s in steps] == [1, 3, 5]
+    for shorter, longer in itertools.pairwise(s["messages"] for s in steps):
+        assert longer[: len(shorter)] == shorter
+        assert longer[len(shorter)]["content"].startswith("word ")  # what the server really wrote
+    assert all(s["max_tokens"] == 460 and s["reasoning_effort"] == "none" for s in steps)
+    jobs = {r["messages"][0]["content"] for r in mock_server.Handler.requests if len(r["messages"]) == 5}
+    assert len(jobs) == 3  # no two agents share a text
+
+
+def test_agents_ignore_the_speed_limits_but_stop_after_a_failure(model_server, tmp_path, monkeypatch):
+    monkeypatch.setattr(load, "FIRST_TOKEN_S", 0.1)
+    assert [s["within_limits"] for s in run(model_server, tmp_path, JOBS)] == [0, 0]
+    [failed] = run(model_server, tmp_path / "2", JOBS, key="wrong")
+    assert failed["failed"] == failed["requests"] == 1  # an agent gives up at its first failed step
+
+
+def test_agents_stop_when_more_of_them_finish_no_more():
+    def levels(*rates):
+        return [{"failed": 0, "requests_per_s": r} for r in rates]
+
+    assert load.goes_on(JOBS, levels(1, 1.2))
+    assert not load.goes_on(JOBS, levels(1, 1.05))
+
+
+def test_an_engine_that_does_not_report_reuse_leaves_it_open(model_server, tmp_path, monkeypatch):
+    monkeypatch.setattr(mock_server.Handler, "remembers", False)
+    assert run(model_server, tmp_path, JOBS | {"users": [1], "requests": [3]})[0]["cached_tokens"] is None
+
+
+def test_the_longest_job_fits_every_configuration():
+    job = guard.load("workloads")["agents"]
+    words = job["input_words"] + (job["steps"] - 1) * job["turn_words"]
+    # Our texts have about 1.1 tokens a word (measured with Qwen3.8). 10% is left for models that count differently.
+    longest = words * 1.1 + job["steps"] * job["reply_tokens"]
+    limits = [engines.context_tokens(guard.configuration(p.stem)) for p in guard.CONFIGS.glob("*.json")]
+    assert longest * 1.1 < min(limits)

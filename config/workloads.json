@@ -63,5 +63,44 @@
       15,
       80
     ]
+  },
+  "agents": {
+    "kind": "jobs",
+    "only_with": "--agents",
+    "until": "no gain",
+    "input_words": 7000,
+    "turn_words": 2000,
+    "steps": 8,
+    "reply_tokens": 460,
+    "users": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "requests": [
+      8,
+      16,
+      32,
+      64,
+      128
+    ]
+  },
+  "documents": {
+    "kind": "new",
+    "only_with": "--agents",
+    "until": "no gain",
+    "input_words": 7000,
+    "users": [
+      2,
+      4,
+      8
+    ],
+    "requests": [
+      6,
+      12,
+      24
+    ]
   }
 }

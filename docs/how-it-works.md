@@ -31,7 +31,7 @@ audit of a running system.
 |---|---|
 | `uv run bench go` | Updates, checks, asks, and only then does the same as `run`, with a live picture. `NAME`, `--hours` and `--no-update` are optional |
 | `uv run bench plan NAME` | Free. Shows the worst-case cost |
-| `uv run bench run NAME` | **Paid.** Rents, tests, deletes. The time limit is one hour; change it with `--hours 1.5` |
+| `uv run bench run NAME` | **Paid.** Rents, tests, deletes. The time limit is one hour; change it with `--hours 1.5`. `--agents` adds [two longer tests](#agents-at-work) |
 | `uv run bench check` | Free. Asks your providers whether anything is still running |
 | `uv run bench down` | Deletes what an interrupted run left behind |
 | `uv run bench report` | Rebuilds the report from the saved results |
@@ -118,6 +118,8 @@ the tool are estimates from list prices, not the provider's invoice.
 | `document-again` | The same user asks more questions about the same document |
 | `coding` | One chat that keeps growing, like a coding session |
 | `router` | The same requests with and without a router (LiteLLM) in front, for configurations that ask for it |
+| `agents` | 1, 2, 4, 8 and 16 agents at once. Only with `--agents` |
+| `documents` | 2, 4 and 8 people at once, each asking about long documents of their own. Only with `--agents` |
 
 - A step passes when 95% of requests get the first token within 3 seconds and at most 80 ms per token after that. The test
   stops at the first step that fails.
@@ -135,6 +137,22 @@ date, because this project does not test quality.
 both under CC BY 4.0. `uv run bench scores` replaces all of them at once, because both sources recalculate old scores when
 new models arrive. For a new model, add its name at each source under `models` first. If a model is listed with several
 efforts, the entry with the most votes counts.
+
+### Agents at work
+
+`uv run bench go NAME --agents` adds the tests `agents` and `documents` after the usual ones. The time limit becomes 1.5 hours,
+unless you set `--hours`.
+
+An agent, such as one that fixes a bug, takes many steps. Each step sends everything so far again, and adds the result of the
+last action. In this test, each agent does one job of 8 steps. It starts with about 8,000 tokens. Each step adds about 2,200
+and gets a reply of at most 460, so a job ends near 27,000. EvalScope sends the steps in order, with the server's own replies.
+
+- **Shorter than real work.** [Agents that fixed bugs](https://arxiv.org/abs/2604.22750) averaged about 57,000 tokens a step. Ours
+  must fit in the 32,768 tokens that several configurations are started with. A longer job reuses more of its text.
+- **No pauses.** A real agent waits while its tools run, so a server may handle more of them than this test shows.
+- **Speed limits do not stop these tests**, because nobody waits for each step. They stop at the first failed request, or when
+  more users finish less than 10% more. The tables still show how many replies were within the limits.
+- **Text read again** is what the engine reports, about 83% in this test if it remembers everything. If it reports nothing, the report shows "-".
 
 ## Security
 

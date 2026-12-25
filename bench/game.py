@@ -7,6 +7,7 @@ invented. The crowd is as large as the number of simulated users. Stars and spee
 import contextlib
 import json
 import math
+import sqlite3
 import time
 from collections import namedtuple
 from functools import cache, lru_cache
@@ -22,7 +23,7 @@ from rich.table import Table
 from rich.text import Text
 
 from . import guard
-from .load import SHARE
+from .load import SHARE, goes_on, steps_done
 from .screen import Plain
 
 BACK, INK, DIM = "#0B2027", "#F6F1E7", "#8FA6A9"
@@ -241,16 +242,18 @@ class Game(Plain):
         """How many users the running step has. 0 if no step is running."""
         if not self.label or self.level >= len(self.workload["users"]):
             return 0
-        last = self.rows[-1] if self.level else None
-        return 0 if last and last[2]["within_limits"] < SHARE else self.workload["users"][self.level]
+        levels = [row[2] for row in self.rows[len(self.rows) - self.level :]]
+        return self.workload["users"][self.level] if not levels or goes_on(self.workload, levels) else 0
 
     def progress(self):
         """Finished requests of the running step, from the file EvalScope writes each second. None while warming up."""
         users = self.users()
         if not users:
             return None
-        with contextlib.suppress(OSError, ValueError, KeyError):
+        with contextlib.suppress(OSError, ValueError, KeyError, sqlite3.Error):
             for path in (self.folder / f"users-{users}").glob("*/progress.json"):
+                if self.workload["kind"] == "jobs":
+                    return steps_done(path.parent)
                 return json.loads(path.read_text())["processed_count"]
         return None
 

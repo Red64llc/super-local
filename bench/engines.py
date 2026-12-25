@@ -47,7 +47,8 @@ def router_script(key):
 def vllm(model, args, key):
     return (
         f"export VLLM_API_KEY={key} VLLM_NO_USAGE_STATS=1\n"
-        f"exec vllm serve {shlex.join([model['source'], *args])} --served-model-name={SERVED_NAME} --host=127.0.0.1 --port={PORT}\n"
+        f"exec vllm serve {shlex.join([model['source'], *args])} --served-model-name={SERVED_NAME} "
+        f"--enable-prompt-tokens-details --host=127.0.0.1 --port={PORT}\n"
     )
 
 
@@ -70,6 +71,13 @@ def ollama(model, args, key):
         "until ollama list >/dev/null 2>&1; do kill -0 $server; sleep 1; done\n"
         f"ollama pull {source} 2>&1 | tail -c 500\nollama cp {source} {SERVED_NAME}\nwait $server\n"
     )
+
+
+def context_tokens(config):
+    """How much text the engine was started for. llama.cpp shares it among all users, the others give it to each."""
+    names = ("--max-model-len", "--ctx-size", "OLLAMA_CONTEXT_LENGTH")
+    settings = dict(a.split("=", 1) for a in [*config["model"]["args"], *config["args"]] if "=" in a)
+    return next((int(settings[n]) for n in names if n in settings), None)
 
 
 ENGINES = {"vllm": vllm, "llama.cpp": llama_cpp, "ollama": ollama}

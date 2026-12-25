@@ -1,10 +1,12 @@
 """`bench go`: it never overwrites the user's work, never rents without a yes, and always deletes."""
 
+import contextlib
 import io
 import json
 import os
 import pty
 import select
+import sqlite3
 import subprocess
 import sys
 import time
@@ -221,7 +223,7 @@ def test_layers_light_up_only_when_they_run(play):
 def test_a_configuration_with_a_router(play):
     show, _ = play(WITH_ROUTER)
     assert "LiteLLM" in picture(show)
-    assert show.tests == 6  # four, and the router test with and without it
+    assert show.tests == 8  # six, and the router test with and without it
 
 
 def test_progress_is_what_the_load_test_wrote(play, tmp_path):
@@ -247,6 +249,7 @@ def test_the_picture_has_room_for_everything(play, tmp_path):
     show, clock = play(WITH_ROUTER, legacy_windows=False)
     show.console = Console(file=io.StringIO(), force_terminal=True, color_system="truecolor", width=80, height=24)
     workloads = guard.load("workloads")
+    workloads["agents"].pop("until")  # so that it goes through all its steps here
 
     def look():
         for _ in range(12):
@@ -260,7 +263,12 @@ def test_the_picture_has_room_for_everything(play, tmp_path):
         show.layer(name)
         show.tail("loading [bold] " * 30)
         look()
-    for name, label in (("document-again", "document-again"), ("chat", "chat"), ("router", "without-router")):
+    for name, label in (
+        ("document-again", "document-again"),
+        ("agents", "agents"),
+        ("chat", "chat"),
+        ("router", "without-router"),
+    ):
         show.testing(label, workloads[name], tmp_path)
         for users in workloads[name]["users"]:
             look()
@@ -357,3 +365,32 @@ def test_the_machine_is_deleted_when_the_user_leaves(serve_http, tmp_path, way):
     [last] = {json.loads(x)["run"]: json.loads(x) for x in (tmp_path / "results/ledger.jsonl").open()}.values()
     assert "deleted" in last["note"]
     assert b"key-123" not in shown
+
+
+def test_steps_of_running_jobs_are_counted_as_they_finish(play, tmp_path):
+    show, _ = play(CONFIG)
+    show.testing("agents", guard.load("workloads")["agents"], tmp_path)
+    folder = tmp_path / "users-1" / "bench"
+    folder.mkdir(parents=True)
+    (folder / "progress.json").write_text(json.dumps({"processed_count": 0}))
+    with contextlib.closing(sqlite3.connect(folder / "benchmark_data.db")) as db:
+        db.execute("CREATE TABLE result (success INTEGER)")
+        db.executemany("INSERT INTO result VALUES (?)", [(1,)] * 3)
+        db.commit()
+    assert "3/8 replies" in picture(show)
+
+
+@pytest.mark.parametrize(
+    ("options", "hours", "tests"),
+    [
+        ((), 1, set()),
+        (("--agents",), 1.5, {"agents", "documents"}),
+        (("--agents", "--hours", "2"), 2, {"agents", "documents"}),
+    ],
+)
+def test_the_tests_for_agents_run_only_when_asked_for(bench, monkeypatch, options, hours, tests):
+    seen = []
+    monkeypatch.setattr("bench.__main__.cmd_run", seen.append)
+    bench("run", CONFIG, *options)
+    assert seen[0].hours == hours
+    assert set(seen[0].workloads) == {"document", "document-again", "coding", "chat", "router"} | tests

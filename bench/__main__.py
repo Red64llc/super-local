@@ -12,7 +12,7 @@ import webbrowser
 from dotenv import load_dotenv
 from rich.console import Console
 
-from . import game, go, guard, linux, load, providers, publish, report, screen, stock, strength
+from . import engines, game, go, guard, linux, load, providers, publish, report, screen, stock, strength
 from .paths import RESULTS, ROOT
 from .stack import Leftover, NoneFree, Stack, no_interrupts, sweep, unfinished
 
@@ -115,7 +115,13 @@ def test(stack, name, workloads, results):
     stack.show.note(f"Starting {name}")
     try:
         seconds = stack.serve(config)
-        result = {"config": name, "model_start_s": seconds, "round_trip_ms": stack.round_trip_ms(), "workloads": {}}
+        result = {
+            "config": name,
+            "model_start_s": seconds,
+            "round_trip_ms": stack.round_trip_ms(),
+            "context_tokens": engines.context_tokens(config),
+            "workloads": {},
+        }
         results.append(result)
         stack.show.note(f"Model answering after {seconds} s.")
         for workload_name in workloads:
@@ -267,7 +273,8 @@ def main():
         c.set_defaults(function=function)
         return c
 
-    names = list(guard.load("workloads"))
+    known = guard.load("workloads")
+    names = [name for name, workload in known.items() if "only_with" not in workload]
     for name, function, help in (
         ("plan", cmd_plan, "show the worst-case cost, start nothing"),
         ("run", cmd_run, "PAID: rent, serve, test, then delete"),
@@ -280,7 +287,10 @@ def main():
             metavar="config",
             help="a file name in configs/, without .json. Several can share one rental if machine and engine are the same",
         )
-        c.add_argument("--hours", type=float, default=1, help="hard time limit, default 1")
+        c.add_argument("--hours", type=float, help="hard time limit, default 1, or 1.5 with --agents")
+        c.add_argument(
+            "--agents", action="store_true", help="also test agents at work and several long documents at once"
+        )
         if name == "go":
             c.add_argument("--no-update", action="store_true", help="keep this copy of the repository as it is")
         if name != "plan":
@@ -305,6 +315,10 @@ def main():
     add("publish", cmd_publish, "send new results to GitHub, for the public page. Asks first")
 
     args = p.parse_args()
+    if "agents" in args:
+        args.hours = args.hours or (1.5 if args.agents else 1)
+        if args.agents and "workloads" in args:
+            args.workloads = list(dict.fromkeys([*args.workloads, *(name for name in known if name not in names)]))
     load_dotenv(ROOT / ".env")
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGHUP, stop)
