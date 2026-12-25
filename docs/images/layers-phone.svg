@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 1004" width="400" height="1004" role="img" aria-labelledby="t d" font-family="Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 1028" width="400" height="1028" role="img" aria-labelledby="t d" font-family="Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
 <title id="t">The seven layers of a local LLM</title>
 <desc id="d">From bottom to top: GPU server, Secure Linux image, Software stack, Open model, Router (optional), Monitoring and observability (you add this), Reporting and audit (you add this).</desc>
-<rect width="400" height="1004" rx="14" fill="#0B2027"/>
+<rect width="400" height="1028" rx="14" fill="#0B2027"/>
 <text x="20" y="44" font-size="25" fill="#F6F1E7" font-weight="700">What it takes to run</text>
 <text x="20" y="74" font-size="25" fill="#F6F1E7" font-weight="700">your own LLM</text>
 <path d="M16 172V862" stroke="#C9D6DF" stroke-opacity=".5" stroke-width="1.3" stroke-dasharray="2 6" stroke-linecap="round"/>
@@ -60,4 +60,5 @@
 <path d="M20 930H380" stroke="#FFFFFF" stroke-opacity=".16"/>
 <text x="20" y="954" font-size="13.5" fill="#F6F1E7" font-weight="600">super-local sets up layers 1 to 5 to benchmark</text>
 <text x="20" y="973" font-size="13.5" fill="#F6F1E7" font-weight="600">them. Layers 6 and 7 are yours to add.</text>
+<text x="20" y="999" font-size="12.5" fill="#B4C6C8" font-weight="400">© 2026 Red64 · yacin@red64.io</text>
 </svg>
