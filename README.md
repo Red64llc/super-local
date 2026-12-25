@@ -14,8 +14,9 @@
 </div>
 
 > [!IMPORTANT]
-> **No results yet.** The code has been rehearsed against stand-ins on a local machine. No configuration has run on a real
-> GPU, so there is nothing here to base a decision on today. Star or watch the repository to see the first results.
+> **First runs done, no results published yet.** Two configurations have completed a run on a real GPU: Qwen3.8 27B with
+> llama.cpp on an L40S at Runpod, in 4-bit and in 8-bit. The other GPUs, the other engines and Scaleway have not. There is
+> nothing here to base a decision on yet. Star or watch the repository to see the first results.
 
 ## Why
 
@@ -24,6 +25,11 @@ whom, in which country, at what monthly cost, and how hard it is to leave.
 
 super-local rents a GPU server, puts an open model on it, measures it, and deletes the server. Every configuration
 gets the same tests, so you can put them side by side.
+
+<p align="center">
+  <img src="docs/images/bench-go-preview.gif" width="600" alt="A terminal running bench go. You pick a configuration from a list with prices, checks pass, and you agree to the cost. Then a stack of colored layers is built: GPU server, engine, model. A growing crowd of small people, from 1 to 64, sends messages to it. At the end the machine is deleted and a table of speeds appears."><br>
+  <sub><code>uv run bench go</code>, shortened. This is a rehearsal with stand-ins for the provider and the model: <b>its speeds and costs are not results.</b></sub>
+</p>
 
 It does **not** test how good a model's answers are. Try the model on your own tasks before you choose it.
 
@@ -124,6 +130,13 @@ It updates this repository, lists the configurations with their worst-case cost,
 spending limits. All of that is free. Then it asks. **Only after your yes does it rent a real machine, and the provider
 bills you.** An update never overwrites files you changed.
 
+During the load test, each small person is one simulated user:
+
+<p align="center">
+  <img src="docs/images/bench-go-64-users.png" width="600" alt="The load test with 64 simulated users. On the left, 64 small people send messages to a smiling stack of layers. On the right are the layers that are running, the number of users and finished replies, and the speed of the tests so far. Below are the time, the cost so far and the highest possible cost."><br>
+  <sub>Also from the rehearsal, so the speeds and costs are not results.</sub>
+</p>
+
 In a script, or for plain text, use the parts one by one:
 
 ```sh
@@ -134,8 +147,9 @@ uv run bench check                                # is anything still running?
 The result and the comparison report are written to `results/`.
 
 > [!WARNING]
-> You pay the provider for what you rent. The tool deletes the machine at the end and sets a time limit on it, but this has
-> not been proven at a real provider yet. After every run, use `uv run bench check` and look at the provider's console.
+> You pay the provider for what you rent. The tool deletes the machine at the end, which has worked at Runpod. It also sets
+> a time limit in case your computer fails, but that has not been tried at a real provider yet. After every run, use
+> `uv run bench check` and look at the provider's console.
 > [What protects you, and what doesn't](docs/how-it-works.md#what-stops-a-surprise-bill).
 
 Your keys stay on your computer. Git ignores `.env`, and nothing in this repository asks you to store a key on GitHub.

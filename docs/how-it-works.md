@@ -1,6 +1,7 @@
 # How it works
 
-**Status:** rehearsed against local stand-ins only. Nothing on this page has been proven on a real GPU or at a real provider.
+**Status:** two runs with llama.cpp have completed on a real L40S at Runpod. Everything else has only been rehearsed against
+local stand-ins: Scaleway, the other engines and GPUs, and a machine that deletes itself after its time limit.
 
 ## A run, step by step
 
