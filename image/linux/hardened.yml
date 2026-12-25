@@ -101,11 +101,33 @@
       ansible.builtin.apt:
         name:
           # network tools: they help an intruder more than us (cloud-init needs netcat, so that one stays)
-          [avahi-daemon, bind9-host, ftp, rsync, screen, socat, tcpdump, telnet, traceroute, wget, ssh-import-id,
+          - avahi-daemon
+          - bind9-host
+          - ftp
+          - rsync
+          - screen
+          - socat
+          - ssh-import-id
+          - tcpdump
+          - telnet
+          - traceroute
+          - wget
           # comforts for people who work on the machine
-          apt-listchanges, bash-completion, man-db, manpages, groff-base, reportbug, vim, vim-tiny, vim-common,
+          - apt-listchanges
+          - bash-completion
+          - groff-base
+          - man-db
+          - manpages
+          - reportbug
+          - vim
+          - vim-common
+          - vim-tiny
           # tools for making disk images. cloud-init enlarges the disk itself
-          cloud-image-utils, cloud-initramfs-growroot, cloud-utils, genisoimage, qemu-utils]
+          - cloud-image-utils
+          - cloud-initramfs-growroot
+          - cloud-utils
+          - genisoimage
+          - qemu-utils
         state: absent
         purge: true
         autoremove: true
