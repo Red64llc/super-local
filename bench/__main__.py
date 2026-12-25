@@ -244,10 +244,8 @@ def cmd_site(args):
     first, pages = publish.build(url=args.url)
     print(first)
     if not args.no_open:
-        newest = max(
-            pages, key=lambda name: json.loads((report.RESULTS / f"{name}.json").read_text())["started"], default=None
-        )
-        webbrowser.open((pages[newest] if newest else first).as_uri())
+        # A single report opens by itself. With more, the first page compares them and links to each.
+        webbrowser.open((next(iter(pages.values())) if len(pages) == 1 else first).as_uri())
 
 
 def cmd_publish(args):
@@ -292,7 +290,7 @@ def main():
     c = add("catalog", cmd_catalog, "list a provider's machine types and prices")
     c.add_argument("provider", choices=["scaleway"])
     add("report", cmd_report, "rebuild the comparison report")
-    c = add("site", cmd_site, "make the report pages on this computer and open the newest. Sends nothing")
+    c = add("site", cmd_site, "make the report pages on this computer and open them. Sends nothing")
     c.add_argument("--no-open", action="store_true", help="only write the files")
     c.add_argument(
         "--url", default="", help="the public address, for the preview of shared links. The workflow sets it"

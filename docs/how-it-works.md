@@ -22,7 +22,7 @@
 | `uv run bench check` | Free. Asks your providers whether anything is still running |
 | `uv run bench down` | Deletes what an interrupted run left behind |
 | `uv run bench report` | Rebuilds the report from the saved results |
-| `uv run bench site` | Makes a page for each result, and a first page that compares them, in `site/` on your computer. Opens the newest |
+| `uv run bench site` | Makes a page for each result, and a first page that compares them, in `site/` on your computer, and opens it |
 | `uv run bench publish` | Sends new results to GitHub, for [the public page](#the-public-page). Asks first |
 | `uv run bench stock` | Free. Asks the providers which configurations can start now, and what is in the way of the others |
 | `uv run bench catalog scaleway` | Free. Lists Scaleway's GPU machines and prices. Needs a key |
@@ -48,6 +48,7 @@ numbers. Ctrl+C, or closing the window, deletes the machine.
 `uv run bench site` turns every file in `results/` into a page you can play with, on your own computer. Nothing is sent.
 Every number comes from the result, or is calculated from it as in the report. In the crowd, the unhappy people stand for
 the share of requests over our limits. The text in "Feel the speed" is ours, but its timing is measured.
+The explanations behind each "i" are in `bench/web/words.json`.
 
 `uv run bench publish` then commits the new result files, and nothing else, and pushes them to `main`. It shows what it
 will send and asks first. It refuses a file that seems to hold a key, an IP or email address, or a personal folder.

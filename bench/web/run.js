@@ -6,6 +6,14 @@
     node.append(...children);
     return node;
   };
+  // The same as explain() in publish.py: a label with an "i" beside it.
+  const explain = (label, word) => {
+    const button = make("button", { type: "button", className: "info", ariaLabel: `What this means: ${label}` }, "i");
+    const term = make("span", { className: "term" }, label.slice(0, label.lastIndexOf(" ") + 1),
+      make("span", { className: "keep" }, label.slice(label.lastIndexOf(" ") + 1), button));
+    term.dataset.info = data.words[word];
+    return term;
+  };
   const people = (n) => (n === 1 ? "1 person" : `${n} people`);
   const ms = (s) => `${(s * 1000).toFixed(0)} ms`;
   const levels = data.levels.filter((l) => l.start !== null && l.token !== null);
@@ -34,8 +42,9 @@
     const share = Math.round(level.within * 100);
     $("mood").replaceChildren(
       make("b", { className: passed ? "good" : "bad" }, passed ? "✓ Served well. " : "✗ Too slow. "),
-      `${share}% of requests were within our limits. The first word comes after ${level.start.toFixed(1)} s, and a whole reply takes ` +
-      `${level.finish.toFixed(0)} s. That is ${Math.round(level.hour).toLocaleString("en-US")} replies an hour.`);
+      `${share}% of requests were `, explain("within our limits", "limits"),
+      `. The first word comes after ${level.start.toFixed(1)} s, and a whole reply takes ${level.finish.toFixed(0)} s. ` +
+      `That is ${Math.round(level.hour).toLocaleString("en-US")} `, explain("replies an hour", "hour"), ".");
     $("who").textContent = n === 1 ? "one user" : `each of ${n} users at once`;
     stop();
   }
@@ -115,7 +124,7 @@
       bar.style.width = `${(r.usd / most) * 100}%`;
       const usd = r.usd.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: r.usd < 10 ? 2 : 0 });
       const names = [r.own ? "own" : "", r.usd === least ? "least" : ""].join(" ");
-      return make("div", { className: names }, make("span", {}, r.name, make("small", {}, r.note)), bar, make("b", {}, usd));
+      return make("div", { className: names }, make("span", {}, r.own ? explain(r.name, "own") : r.name, make("small", {}, r.note)), bar, make("b", {}, usd));
     }));
   }
 

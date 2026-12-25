@@ -36,6 +36,23 @@ def e(value):
     return html.escape(str(value))
 
 
+def words():
+    """What a label means, for the "i" beside it. The key is the label itself, or a short name used in a template."""
+    return json.loads((WEB / "words.json").read_text(encoding="utf-8"))
+
+
+def explain(label, word=None, inside=""):
+    """A label with an "i" that explains it, or the plain label if it needs none. `inside` is for text that is HTML already."""
+    known = words()
+    shown = inside or e(label)
+    if word is None and label not in known:
+        return shown
+    # The last word stays on one line with its icon.
+    start, space, last = shown.rpartition(" ") if "<" not in shown else ("", "", shown)
+    button = f'<button type="button" class="info" aria-label="What this means: {e(label)}">i</button>'
+    return f'<span class="term" data-info="{e(known[word or label])}">{start}{space}<span class="keep">{last}{button}</span></span>'
+
+
 def read(path):
     """A saved result, refused if it holds something private."""
     text = path.read_text()
@@ -55,7 +72,11 @@ def gpu(c):
 
 
 def name(c):
-    return f"{c.model['name']} on a rented {c.machine['gpu']}"
+    return f"{c.model['name']} in {precision(c)} on a rented {c.machine['gpu']}"
+
+
+def precision(c):
+    return c.model["precision"].partition(" (")[0]
 
 
 def first_miss(c):
@@ -125,6 +146,7 @@ def data(c, published):
         "monthly": c.monthly,
         "capacity": c.replies_per_month,
         "hosted": prices(c, published),
+        "words": {word: words()[word] for word in ("limits", "hour", "own")},
         "skin": SKIN,
         "shirts": SHIRTS,
     }
@@ -171,7 +193,7 @@ def picture(layers):
             shape = f'{sides}<path d="{top}" fill="{color}"/>'
         else:
             shape = f'<path d="{left}{right}{top}" fill="#0B2027" stroke="{color}" stroke-dasharray="4 5" stroke-opacity=".7"/>'
-        out.append(f'<g class="layer" style="--i:{i}">{shape}')
+        out.append(f'<g class="layer" style="--i:{i}" data-info="{e(words()[title])}">{shape}')
         if i == len(layers) - 1:  # drawn flat, then laid down on the layer
             out.append(
                 f'<g id="face" transform="matrix(1 .5 -1 .5 {x} {y})" fill="none" stroke="#0B2027" stroke-width="6" '
@@ -183,7 +205,9 @@ def picture(layers):
             f'<path d="M{edge + 6} {y}h20" stroke="{color}" stroke-width="1.5"/>'
             f'<circle cx="{edge + 28}" cy="{y}" r="3" fill="{color}"/>'
             f'<text x="{edge + 40}" y="{y - 3}" class="t">{e(title)}</text>'
-            f'<text x="{edge + 40}" y="{y + 15}" class="s">{e(text)}</text></g>'
+            f'<text x="{edge + 40}" y="{y + 15}" class="s">{e(text)}</text>'
+            f'<g class="info" tabindex="0" role="button" aria-label="What this means: {e(title)}" '
+            f'transform="translate({edge + 60 + 9 * len(title)} {y - 8})"><circle r="8"/><text y="4">i</text></g></g>'
         )
     return "".join([*out, "</svg>"])
 
@@ -223,7 +247,7 @@ def facts(c):
             good = str(value).startswith("yes")
             sign = f'<i class="{"good" if good else "bad"}">{"✓" if good else "✗"}</i>'
             detail = str(value).partition(", ")[2] or (str(value)[3:].strip(" ()") if good else "")
-            out.append(f"<li>{sign}<span>{e(label)}{f'<small>{e(detail)}</small>' if detail else ''}</span></li>")
+            out.append(f"<li>{sign}<span>{explain(label)}{f'<small>{e(detail)}</small>' if detail else ''}</span></li>")
         return f"<ul>{''.join(out)}</ul>"
 
     def home(region):
@@ -233,7 +257,7 @@ def facts(c):
     return (
         f"<div><h3>Who can read your data?</h3><p>{e(c.provider['who_reads'][3:])}.</p>"
         f"{items(c.provider['security'].items())}</div>"
-        "<div><h3>Is it in your own region?</h3>"
+        f"<div><h3>{explain('Is it in your own region?', 'sovereign')}</h3>"
         + items([("For a US company: servers and provider in the US", home("the US"))])
         + items([("For a European company: servers and provider in Europe", home("Europe"))])
         + f"<p>Servers: {e(c.result['location'] or 'unknown')}. Provider: {e(c.provider['company'])}. "
@@ -253,7 +277,10 @@ def facts(c):
 
 
 def table(header, rows):
-    head = "".join(f"<th>{e(h)}</th>" for h in header)
+    same = {"Test": None, "Users at once": "crowd", "Within limits": "limits", "Whole reply, median s": "median"}
+    same |= {"First token, median s": "first", "First token, 95% s": "p95"}
+    same |= {"Per token, median ms": "token", "Per token, 95% ms": "p95"}
+    head = "".join(f"<th>{explain(h, same.get(h))}</th>" for h in header)
     body = "".join("<tr>" + "".join(f"<td>{e(cell)}</td>" for cell in row) + "</tr>" for row in rows)
     return f'<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
@@ -304,7 +331,7 @@ def quality(c, published):
     if not score:
         return "Its maker published no score on the test we quote."
     return (
-        f'Its maker reports <a href="{e(score["source"])}">{score["score"]} on {e(scores["test"])}</a> '
+        f'Its maker reports <a href="{e(score["source"])}">{score["score"]}</a> on {explain(scores["test"])} '
         f"(read {score['read_on']}), with reasoning on, which we switch off or keep low."
     )
 
@@ -313,7 +340,9 @@ def quality(c, published):
 
 
 def fill(template, **values):
-    return Template((WEB / template).read_text()).substitute(values, repository=REPOSITORY)
+    text = (WEB / template).read_text(encoding="utf-8")
+    text = re.sub(r"\[\[(.+?)\|(\w+)\]\]", lambda m: explain(m[1], m[2]), text)  # [[label|word]] in a template
+    return Template(text).substitute(values, repository=REPOSITORY)
 
 
 def meta(title, text, folder, url):
@@ -362,17 +391,54 @@ def run_page(c, slug, published, url):
 def card(c, slug):
     best = c.best
     figures = [
-        ("Chats at once", c.load().partition(":")[0]),
-        ("First word, one user", report.seconds(c.speed("chat", "first_answer_s_p50"))),
-        ("A month, nonstop", f"${c.monthly:,.0f}"),
+        ("Chats at once", "crowd", c.load().partition(":")[0]),
+        ("First word, one user", "first", report.seconds(c.speed("chat", "first_answer_s_p50"))),
+        ("A month, nonstop", "month", f"${c.monthly:,.0f}"),
     ]
     people = "<i></i>" * (best["users"] if best else 0)
     return (
-        f'<a class="card" href="{e(slug)}/index.html"><h2>{e(name(c))}</h2>'
-        f"<p>{e(ENGINES.get(c.config['engine'], c.config['engine']))}, {e(c.model['precision'].split(' (')[0])}, "
+        f'<article class="card"><h2><a href="{e(slug)}/index.html">{e(name(c))}</a></h2>'
+        f"<p>{e(ENGINES.get(c.config['engine'], c.config['engine']))}, {e(precision(c))}, "
         f"{e(c.provider['company'])}</p><div class='people' aria-hidden='true'>{people}</div>"
-        f"<dl>{''.join(f'<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>' for k, v in figures)}</dl>"
-        f"<p>{e(story(c))}</p><b>Open the report</b></a>"
+        f"<dl>{''.join(f'<div><dt>{explain(k, word)}</dt><dd>{e(v)}</dd></div>' for k, word, v in figures)}</dl>"
+        f'<p>{e(story(c))}</p><a class="open" href="{e(slug)}/index.html">Open the report</a></article>'
+    )
+
+
+def side_by_side(columns):
+    """One column per setup. A tick marks the best measured or calculated value, where they differ as shown."""
+
+    def speed(workload, field):
+        return lambda c: c.speed(workload, field)
+
+    dollars = "${:,.0f}".format
+    facts = [
+        ("Model", lambda c: f"{c.model['name']}, {precision(c)}"),
+        ("Engine", lambda c: ENGINES.get(c.config["engine"], c.config["engine"])),
+        ("GPU server", gpu),
+        ("Servers are in", lambda c: c.result["location"] or "unknown"),
+        ("Provider", lambda c: c.provider["company"]),
+    ]
+    numbers = [  # label, the word that explains it, value, how to show it, which one is best
+        ("Chats at once", "crowd", lambda c: c.best["users"] if c.best else 0 if c.steps else None, str, max),
+        ("First word, short question", "first", speed("chat", "first_answer_s_p50"), report.seconds, min),
+        ("First word, new long document", "first", speed("document", "first_answer_s_p50"), report.seconds, min),
+        ("Whole reply, short question", "median", speed("chat", "latency_s_p50"), report.seconds, min),
+        ("A month, nonstop", "month", lambda c: c.monthly, dollars, min),
+    ]
+    rows = [(explain(label), [e(text(c)) for c, _ in columns]) for label, text in facts]
+    for label, word, value, show, choose in numbers:
+        values = [value(c) for c, _ in columns]
+        texts = [report.UNKNOWN if v is None else show(v) for v in values]
+        best = show(choose(values)) if None not in values and len(set(texts)) > 1 else None
+        rows.append((explain(label, word), [t + (' <b class="good">✓ best</b>' if t == best else "") for t in texts]))
+    head = "".join(f'<th><a href="{e(slug)}/index.html">{e(c.name)}</a></th>' for c, slug in columns)
+    body = "".join(f"<tr><th>{label}</th>{''.join(f'<td>{cell}</td>' for cell in cells)}</tr>" for label, cells in rows)
+    return (
+        '<section><h2>Side by side</h2><div class="scroll"><table class="versus">'
+        f"<thead><tr><td></td>{head}</tr></thead><tbody>{body}</tbody></table></div>"
+        '<p class="note">Each setup is one run, so a small difference can be chance. We don\'t test how good the answers '
+        "are, and a less exact model file can cost some quality.</p></section>"
     )
 
 
@@ -390,6 +456,7 @@ def first_page(columns, older, url):
         title=e(title),
         count=e(count),
         cards="".join(card(c, slug) for c, slug in columns) or "<p>Nothing has been tested yet.</p>",
+        versus=side_by_side(columns) if len(columns) > 1 else "",
         waiting="".join(
             f"<li><b>{e(w['model']['name'])}, {e(w['model']['precision'].split(' (')[0])}</b>"
             f"{e(ENGINES.get(w['engine'], w['engine']))} on {e(w['machine']['gpu'])} "
@@ -412,7 +479,7 @@ def build(folder=None, url=""):
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
-    for name_ in ("style.css", "run.js"):
+    for name_ in ("style.css", "run.js", "info.js"):
         shutil.copy(WEB / name_, folder / name_)
     shown, older, pages = [], [], {}
     for path, result in zip(paths, results, strict=True):
