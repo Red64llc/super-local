@@ -195,9 +195,6 @@ systemd-run --unit=time-limit --on-active={seconds:.0f} --timer-property=Accurac
             for name, s in sorted(servers.items()):
                 if s.get("gpu"):
                     yield f"{zone}  {name}  EUR {s.get('hourly_price')}/h"
-        for image in call("GET", f"{self.base}/marketplace/v2/images?page_size=100", self.headers)["images"]:
-            if "gpu" in json.dumps(image).lower():
-                yield f"image  {image['label']}  {image['name']}"
 
 
 ALL = {"runpod": Runpod, "scaleway": Scaleway}

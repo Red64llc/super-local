@@ -1,2 +1,0 @@
-# The only network allowed to reach SSH, for example 203.0.113.7/32. No default on purpose.
-harden_ssh_allowed_cidr: ""

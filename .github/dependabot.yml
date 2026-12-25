@@ -10,6 +10,6 @@ updates:
     schedule: {interval: monthly}
     groups: {actions: {patterns: ["*"]}}
   - package-ecosystem: terraform
-    directories: [/terraform/runpod, /terraform/scaleway]
+    directories: [/terraform/runpod, /terraform/scaleway, /terraform/scaleway-image]
     schedule: {interval: monthly}
     groups: {terraform: {patterns: ["*"]}}

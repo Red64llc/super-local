@@ -30,10 +30,10 @@ def test_scorecard(results):
     write(results, "fr-l40s-qwen3.8-vllm-8bit", [slow], location="fr-par-2")
     text = report.build().read_text()
     card = rows(text)
-    # 1.09 an hour for 730 hours, and 125 GB at 0.10. The machine serves 0.2 * 3600 * 730 = 525,600 replies a month.
-    assert card["$ per month for 10,000 replies"] == ["not measured", "$808"]
-    assert card["$ per month for 1,000,000 replies"] == ["not measured", "$1,616 (2 machines)"]
-    assert card["Cheaper than Claude Opus 5.6, replies per month"] == ["not measured", "from 57,729"]
+    # 1.09 an hour for 730 hours, and 115 GB at 0.10. The machine serves 0.2 * 3600 * 730 = 525,600 replies a month.
+    assert card["$ per month for 10,000 replies"] == ["not measured", "$807"]
+    assert card["$ per month for 1,000,000 replies"] == ["not measured", "$1,614 (2 machines)"]
+    assert card["Cheaper than Claude Opus 5.6, replies per month"] == ["not measured", "from 57,657"]
     assert card["Cheaper than the same model as a hosted service"] == ["not measured", "never"]
     assert card["Most requests at once within the limits"] == ["0: too slow even for 1", "2"]
     assert card["From no machine to a working service"] == ["10 minutes", "10 minutes"]

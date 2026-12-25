@@ -106,7 +106,9 @@ def test_two_configurations_on_one_rental(pod, bench, results, tmp_path):
         assert result["facts"]["CPU"]
         assert result["facts"]["Linux kernel"] == platform.release()  # a container shows its machine's kernel
         [log] = (tmp_path / "runs").glob(f"*/{name}/model.log")
-        assert guard.configuration(name)["model"]["source"] in log.read_text()  # the server was really restarted
+        text = log.read_text()
+        assert guard.configuration(name)["model"]["source"] in text  # the server was really restarted
+        assert "user 2000 in /models" in text  # not root
     assert LLAMA_4 in (results / "report.md").read_text()
     [terraform_log] = (tmp_path / "runs").glob("*/terraform.log")
     assert "very-secret" not in terraform_log.read_text()
@@ -166,16 +168,22 @@ def test_docker_commands_for_a_virtual_machine(pod, tmp_path):
     def run(action):
         command = stack.DOCKER[action].replace("{image}", IMAGE).replace("--gpus=all ", "")
         # Names that cannot clash with anything else on this computer
-        command = command.replace("{name}", "super-local-test-model").replace("models:", "super-local-test:")
-        return subprocess.run(["bash", "-c", command], cwd=tmp_path, capture_output=True, text=True)
+        command = command.replace("{name}", "super-local-test-model")
+        root = [] if os.geteuid() == 0 else ["sudo"]  # as on the machine
+        return subprocess.run([*root, "bash", "-c", command], cwd=tmp_path, capture_output=True, text=True)
 
-    (tmp_path / "super-local-test-model.sh").write_text("echo hello from the model; sleep 60")
+    (tmp_path / "super-local-test-model.sh").write_text(
+        "echo hello from the model, user $(id -u); touch works; ls /models; sleep 60"
+    )
     try:
         assert run("start").returncode == 0
         assert run("alive").returncode == 0
-        assert "hello from the model" in run("log").stdout
+        time.sleep(1)
+        assert run("log").stdout.split("\n")[:2] == [
+            "hello from the model, user 2000",
+            "works",
+        ]  # not root, and it can write
         assert run("stop").returncode == 0
         assert run("alive").returncode != 0
     finally:
         docker("rm", "-f", "super-local-test-model", check=False)
-        docker("volume", "rm", "super-local-test", check=False)

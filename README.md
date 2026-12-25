@@ -65,7 +65,7 @@ changes one thing at a time, so that a difference in the results has one likely 
 
 | Configuration | GPU | Model | Engine | Precision | Worst case, 1 hour |
 |---|---|---|---|---|---|
-| `fr-l40s-qwen3.8-vllm-8bit` | L40S, Scaleway, France | Qwen3.8 27B | vLLM | 8-bit | see note |
+| `fr-l40s-qwen3.8-vllm-8bit` | L40S, Scaleway, France | Qwen3.8 27B | vLLM | 8-bit | $2.41 |
 | `us-l40s-qwen3.8-vllm-8bit` | L40S, Runpod, US | Qwen3.8 27B | vLLM | 8-bit | $1.79 |
 | `us-l40s-qwen3.8-llamacpp-8bit` | L40S, Runpod, US | Qwen3.8 27B | llama.cpp | 8-bit | $1.79 |
 | `us-l40s-qwen3.8-llamacpp-4bit` | L40S, Runpod, US | Qwen3.8 27B | llama.cpp | 4-bit | $1.79 |
@@ -76,8 +76,8 @@ changes one thing at a time, so that a difference in the results has one likely 
 
 The worst case includes storage and half an hour for a slow delete, at prices read on December 24, 2026.
 
-**Note:** the Scaleway configuration does not start yet. The name of Scaleway's GPU image is still missing in
-`config/machines.json`, and looking it up needs an account.
+**Note:** on Scaleway, first copy [our hardened Linux image](docs/how-it-works.md#the-linux-image) into your account, once,
+with `uv run bench image`. This has not been tried at Scaleway yet.
 
 ## Quick start
 
@@ -147,7 +147,9 @@ Found a security problem? Please [report it privately](SECURITY.md).
 [EvalScope](https://github.com/modelscope/evalscope) for the load tests, [vLLM](https://github.com/vllm-project/vllm),
 [llama.cpp](https://github.com/ggml-org/llama.cpp) and [Ollama](https://github.com/ollama/ollama) to serve the models,
 [LiteLLM](https://github.com/BerriAI/litellm) as the router, and [Terraform](https://github.com/hashicorp/terraform) and
-[Ansible](https://github.com/ansible/ansible) to set up the servers.
+[Ansible](https://github.com/ansible/ansible) with the
+[dev-sec hardening collection](https://github.com/dev-sec/ansible-collection-hardening) to set up the servers. The vLLM
+image builds on [Runpod's](https://github.com/runpod/containers).
 
 ## License
 

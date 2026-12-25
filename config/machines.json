@@ -100,7 +100,6 @@
     "gpu": "L40S",
     "type": "L40S-1-48G",
     "location": "fr-par-2",
-    "image": null,
     "vram_gb": 48,
     "price_per_hour": 1.4,
     "currency": "EUR",
