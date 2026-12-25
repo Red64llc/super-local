@@ -21,6 +21,7 @@ def results(tmp_path, monkeypatch):
     for provider in providers.ALL.values():
         for variable in provider.needs:
             monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setattr(providers, "find_image", lambda image: None)  # no test needs the internet for this
     (tmp_path / "results").mkdir()
     return tmp_path / "results"
 

@@ -14,7 +14,7 @@ def test_every_configuration_makes_a_valid_script(name):
     assert "127.0.0.1" in script
     assert "0.0.0.0" not in script
     for argument in [*config["args"], *config["model"]["args"]]:
-        assert argument in script
+        assert (argument.replace("=", " ", 1) if config["engine"] == "llama.cpp" else argument) in script
     if config["engine"] != "ollama":  # which has no key of its own
         assert "API_KEY=secret" in script
 

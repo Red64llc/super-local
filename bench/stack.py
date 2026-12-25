@@ -140,7 +140,9 @@ class Stack:
         with (self.dir / "terraform.log").open("a") as log:
             log.write(self.without_secrets(done.stderr + (done.stdout if args[0] != "output" else "")))
         if done.returncode:
-            raise RuntimeError(f"terraform {args[0]} failed, see {self.dir / 'terraform.log'}")
+            shown = self.without_secrets(done.stderr)
+            reason = shown.partition("Error: ")[2][:1000] or shown[-1000:]
+            raise RuntimeError(f"terraform {args[0]} failed: {reason.strip()}\nFull log: {self.dir / 'terraform.log'}")
         return done.stdout
 
     def without_secrets(self, text):
@@ -366,7 +368,7 @@ class Stack:
 
 def sweep(provider, match, tries=20, wait=15):
     """Delete every matching resource and wait until the provider lists none."""
-    problem = "still listed"
+    problem = shown = "still listed"
     for _ in range(tries):
         try:
             api = providers.ALL[provider]()
@@ -382,12 +384,15 @@ def sweep(provider, match, tries=20, wait=15):
                     print(f"  not yet: {error}", flush=True)
         except (RuntimeError, OSError) as error:
             problem = f"could not check: {error}"
+            if problem != shown:
+                print(f"{provider}: {problem}\nTrying again for up to {tries * wait // 60} minutes.", flush=True)
+                shown = problem
         time.sleep(wait)
     raise Leftover(f"{provider}: {problem}")
 
 
 def own_address():
-    with urllib.request.urlopen("https://checkip.amazonaws.com", timeout=30) as response:
+    with urllib.request.urlopen("https://checkip.amazonaws.com", timeout=30, context=providers.TLS) as response:
         return response.read().decode().strip() + "/32"
 
 

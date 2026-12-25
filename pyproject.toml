@@ -7,6 +7,7 @@ license = "Apache-2.0"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "ansible-core~=2.20",
+    "certifi",
     "evalscope[perf]~=1.16.0",
     "python-dotenv>=1.0",
 ]
@@ -34,7 +35,8 @@ packages = ["bench"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--strict-markers"
+addopts = "--strict-markers -m 'not real'"
+markers = ["real: downloads a real engine and a small model, and needs Docker"]
 
 [tool.coverage.run]
 source = ["bench"]
