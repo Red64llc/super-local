@@ -38,7 +38,7 @@
 
     - name: Install the firewall, automatic security updates, system logs and Docker
       ansible.builtin.apt:
-        name: [ufw, unattended-upgrades, rsyslog, docker.io, curl, ca-certificates]
+        name: [ufw, unattended-upgrades, rsyslog, docker.io, docker-cli, curl, ca-certificates]
         install_recommends: false
 
     # The driver's module must be built for the kernel that the image will start with.
