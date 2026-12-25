@@ -78,8 +78,15 @@ class Column:
         if not self.replies_per_month:
             return UNKNOWN
         volume = self.monthly / hosted_reply(price)
-        # A second machine doubles the cost and the capacity alike, so it never changes the answer.
-        return f"from {volume:,.0f}" if volume <= self.replies_per_month else "never"
+        capacity = self.replies_per_month
+        if volume >= capacity:
+            return "never"
+        # A machine more costs as much as a full one while it is still nearly empty. So just past what the machines can
+        # serve, the hosted service can be cheaper again. This is the largest number of machines where that happens.
+        machines = math.ceil(1 / (1 - volume / capacity)) - 1
+        if machines <= 1:
+            return f"from {volume:,.0f}"
+        return f"from {volume:,.0f} to {capacity:,.0f}, and always from {machines * volume:,.0f}"
 
     def speed(self, workload, field):
         levels = self.result["workloads"].get(workload)
@@ -162,7 +169,8 @@ def scorecard(columns, published):
     )
     out += [
         f"A standard reply is {STANDARD_INPUT:,} tokens in and {STANDARD_OUTPUT} out. The machine runs all month and "
-        "gets a twin when one cannot serve the volume. That assumes replies spread evenly over the month, which is "
+        "gets a twin when one cannot serve the volume. A new twin is nearly empty but costs the full price, so a hosted "
+        "service can be cheaper again for a while. That assumes replies spread evenly over the month, which is "
         "optimistic. How many replies a machine can serve comes from the short chat test, whose requests can be a little "
         "shorter than the standard reply (see Tokens in below), which is also slightly optimistic. Staff time and tax "
         "are not included.",
