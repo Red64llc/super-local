@@ -94,7 +94,7 @@ private data. The model is downloaded when a machine starts. Exact versions are 
 
 ### The Linux image
 
-A virtual machine also needs a system to start from. [`image/linux/`](../image/linux) builds it from Ubuntu 24.04's minimal
+A virtual machine also needs a system to start from. [`image/linux/`](../image/linux) builds it from Debian 13's cloud
 image, with the [dev-sec hardening collection](https://github.com/dev-sec/ansible-collection-hardening), a firewall,
 automatic security updates, NVIDIA's driver and Docker. It has no passwords and no keys. GitHub starts each new image in a
 virtual machine, checks it from inside and outside, and stores it as a
@@ -103,5 +103,11 @@ virtual machine, checks it from inside and outside, and stores it as a
 Scaleway can only import an image from its own storage, so each account needs a copy. `uv run bench image` downloads the
 file, checks that it is the expected one, and uploads it. Scaleway does not officially support systems of your own on GPU
 machines.
+
+The file includes NVIDIA's driver. Its license lets you "Distribute the SOFTWARE provided for use with operating system
+kernels distributed under the terms of an OSI-approved open source license", if the binary files "are not modified in any
+way" and the agreement comes with it (section 1.1 d). We install NVIDIA's packages as they are, and the agreement is in the
+image, in `/usr/share/doc/nvidia-driver-cuda/copyright`. The kernel module is built from NVIDIA's open source code. The image
+is not made or endorsed by Debian or NVIDIA.
 
 The changed SSH port only means fewer automatic login attempts. The key and the firewall are what protect the machine.

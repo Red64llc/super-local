@@ -44,4 +44,4 @@ jobs:
           if gh release view "$tag" > /dev/null 2>&1; then echo "$tag is stored already"; exit; fi
           gh release create "$tag" super-local-linux.qcow2 super-local-linux.qcow2.sha256 --latest=false \
             --target "$GITHUB_SHA" --title "Hardened Linux image ($tag)" \
-            --notes "Ubuntu 24.04, hardened, with NVIDIA's GPU driver and Docker. Holds no keys and no passwords. The NVIDIA driver is included unmodified, under the NVIDIA Driver License Agreement: https://www.nvidia.com/en-us/drivers/nvidia-license/linux/"
+            --notes "Based on Debian 13, hardened, with NVIDIA's GPU driver and Docker. Holds no keys and no passwords. The NVIDIA driver is included unmodified, under the NVIDIA Driver License Agreement: https://www.nvidia.com/en-us/drivers/nvidia-license/linux/"

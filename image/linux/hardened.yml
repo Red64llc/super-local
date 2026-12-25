@@ -1,11 +1,11 @@
-# Turns Ubuntu's minimal cloud image into a hardened GPU server. Runs once, when GitHub builds the image.
+# Turns Debian's cloud image into a hardened GPU server. Runs once, when GitHub builds the image.
 - name: Build the hardened image
   hosts: all
   become: true
   gather_facts: false # not before it answers
   vars:
-    nvidia_branch: 595-server # Ubuntu's own signed packages. CUDA 13.2, which our vLLM needs, asks for 595.71 or newer
-    container_toolkit: 1.20.1-1
+    nvidia_driver: 595.112.13 # CUDA 13.2, which our vLLM needs, asks for 595.71 or newer
+    container_toolkit: 1.20.3-1
     os_auditd_enabled: true
     os_user_pw_ageing: false # nobody has a password, and an expired account would lock the key out too
     os_filesystem_whitelist: [vfat] # the boot partition
@@ -41,33 +41,53 @@
         name: [ufw, unattended-upgrades, rsyslog, docker.io, curl, ca-certificates]
         install_recommends: false
 
-    - name: Install the GPU driver, without anything for screens
-      ansible.builtin.apt:
-        name:
-          - linux-modules-nvidia-{{ nvidia_branch }}-open-generic
-          - nvidia-headless-no-dkms-{{ nvidia_branch }}-open
-          - nvidia-utils-{{ nvidia_branch }}
-        install_recommends: false
+    # The driver's module must be built for the kernel that the image will start with.
+    - name: Start the newest kernel
+      ansible.builtin.reboot:
 
     - name: Trust NVIDIA's package key
       ansible.builtin.get_url:
-        url: https://nvidia.github.io/libnvidia-container/gpgkey
+        url: https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64/8793F200.pub
         dest: /etc/apt/keyrings/nvidia.asc
         mode: "0644"
 
-    - name: Add NVIDIA's packages for containers
-      ansible.builtin.apt_repository:
-        repo: deb [signed-by=/etc/apt/keyrings/nvidia.asc] https://nvidia.github.io/libnvidia-container/stable/deb/amd64 /
-        filename: nvidia
+    - name: Add NVIDIA's packages
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/nvidia.list
+        mode: "0644"
+        content: |
+          deb [signed-by=/etc/apt/keyrings/nvidia.asc] https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64/ /
 
-    - name: Let containers use the GPU
+    - name: Stay on one version of the driver
+      ansible.builtin.apt:
+        name: nvidia-driver-pinning-{{ nvidia_driver }}
+        update_cache: true
+
+    - name: Install the GPU driver, without anything for screens, and let containers use the GPU
       ansible.builtin.apt:
         name:
+          - linux-headers-amd64
+          - nvidia-driver-cuda
+          - nvidia-kernel-open-dkms
           - nvidia-container-toolkit={{ container_toolkit }}
           - nvidia-container-toolkit-base={{ container_toolkit }}
           - libnvidia-container-tools={{ container_toolkit }}
           - libnvidia-container1={{ container_toolkit }}
         install_recommends: false
+
+    - name: Keep the built module, and remove the compiler and the key that signed it
+      ansible.builtin.shell: |
+        set -eu
+        modules=/lib/modules/$(uname -r)
+        cp -r "$modules/updates/dkms" /root/built
+        apt-mark manual firmware-nvidia-gsp nvidia-kernel-support
+        DEBIAN_FRONTEND=noninteractive apt-get purge -yq --autoremove nvidia-kernel-open-dkms dkms linux-headers-amd64 g++ gcc make
+        rm -rf /var/lib/dkms
+        mkdir -p "$modules/updates"
+        mv /root/built "$modules/updates/nvidia"
+        depmod
+        modinfo nvidia nvidia-uvm > /dev/null
+      changed_when: true
 
     - name: Tell Docker about it
       ansible.builtin.command: nvidia-ctk runtime configure --runtime=docker
@@ -76,7 +96,7 @@
 
     - name: Remove what a server for one job does not need
       ansible.builtin.apt:
-        name: [snapd, apport, avahi-daemon, telnet, ftp, rsync, landscape-common, ubuntu-pro-client]
+        name: [avahi-daemon, telnet, ftp, rsync]
         state: absent
         purge: true
         autoremove: true
@@ -91,8 +111,9 @@
         dest: /etc/apt/apt.conf.d/60-super-local
         mode: "0644"
         content: |
-          Unattended-Upgrade::Allowed-Origins {
-            "${distro_id}:${distro_codename}-security";
+          #clear Unattended-Upgrade::Origins-Pattern;
+          Unattended-Upgrade::Origins-Pattern {
+            "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
           };
           Unattended-Upgrade::Package-Blacklist {
             "nvidia";
@@ -104,6 +125,21 @@
           Unattended-Upgrade::Automatic-Reboot "false";
           APT::Periodic::Update-Package-Lists "1";
           APT::Periodic::Unattended-Upgrade "1";
+
+    - name: Create the folder for name lookup settings
+      ansible.builtin.file:
+        path: /etc/systemd/resolved.conf.d
+        state: directory
+        mode: "0755"
+
+    - name: Do not answer name lookups from the network
+      ansible.builtin.copy:
+        dest: /etc/systemd/resolved.conf.d/60-super-local.conf
+        mode: "0644"
+        content: |
+          [Resolve]
+          LLMNR=no
+          MulticastDNS=no
 
     # Scaleway's instructions for its L40S machines
     - name: Let the kernel find the memory of large GPUs

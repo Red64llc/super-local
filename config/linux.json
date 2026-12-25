@@ -1,6 +1,6 @@
 {
-  "name": "super-local-linux-1",
-  "url": "https://github.com/red64llc/super-local/releases/download/linux-1/super-local-linux.qcow2",
-  "sha256": "b2a55ebe2a31988cf1e527c9def8b2c45c98b9c77c38bd11fdc96a7d0995665b",
+  "name": "super-local-linux-2",
+  "url": "https://github.com/red64llc/super-local/releases/download/linux-2/super-local-linux.qcow2",
+  "sha256": null,
   "location": "fr-par-2"
 }

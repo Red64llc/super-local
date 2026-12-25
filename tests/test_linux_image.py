@@ -90,10 +90,17 @@ def test_the_firewall_blocks_a_program_that_listens(machine):
     machine.ssh("systemctl stop talk")
 
 
+def test_what_built_the_image_is_gone(machine):
+    machine.ssh("! command -v gcc && ! command -v dkms && ! ls /var/lib/dkms")
+
+
 def test_the_gpu_software_fits_together(machine):
     driver = machine.ssh("modinfo --field version nvidia nvidia-uvm").split()
-    tools = machine.ssh("dpkg-query --show --showformat '${Version}' nvidia-utils-595-server")
+    tools = machine.ssh("dpkg-query --show --showformat '${Version}' nvidia-driver-cuda")
     assert len(set(driver)) == 1
+    machine.ssh(
+        "grep -q 'NVIDIA Driver License Agreement' /usr/share/doc/nvidia-driver-cuda/copyright"
+    )  # it must come along
     assert tools.startswith(driver[0])
     assert "pci=realloc" in machine.ssh("cat /proc/cmdline")
     assert "nvidia" in machine.ssh("docker info --format '{{json .Runtimes}}'")

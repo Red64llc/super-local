@@ -2,13 +2,13 @@
 # Builds the hardened Linux image in a virtual machine: build.sh FOLDER. Needs KVM, qemu, cloud-localds and uv.
 # The result is FOLDER/super-local-linux.qcow2.
 set -euo pipefail
-base=https://cloud-images.ubuntu.com/minimal/releases/noble/release-20261211/ubuntu-24.04-minimal-cloudimg-amd64.img
-sha256=998917f30f02a11770923b651ee0b8526b54096b375981b4b3d1fbf232e59b60
+base=https://cloud.debian.org/images/cloud/trixie/20261217-2695/debian-13-generic-amd64-20261217-2695.qcow2
+sha512=9f1a8c1fbca490070086a4c815400a9e6da6815aabe14cc855f295177feb51b4d24eb88beeafcd8979231f7b0571b03cea264aa4a1c4eb8e18fcbcf8fb953c96
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$1" && cd "$1"
 
 curl -fsSLo base.img "$base"
-echo "$sha256  base.img" | sha256sum --check
+echo "$sha512  base.img" | sha512sum --check
 qemu-img convert -O qcow2 base.img disk.qcow2
 qemu-img resize disk.qcow2 10G
 
