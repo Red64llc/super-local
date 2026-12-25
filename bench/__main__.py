@@ -9,10 +9,11 @@ import sys
 import time
 
 from dotenv import load_dotenv
+from rich.console import Console
 
-from . import guard, linux, load, providers, report, stock
-from .paths import RESULTS, ROOT, RUNS
-from .stack import Leftover, NoneFree, Stack, no_interrupts, sweep
+from . import game, go, guard, linux, load, providers, report, screen, stock
+from .paths import RESULTS, ROOT
+from .stack import Leftover, NoneFree, Stack, no_interrupts, sweep, unfinished
 
 
 def stop(signum, frame):
@@ -29,38 +30,56 @@ def cmd_plan(args):
 
 
 def cmd_run(args):
-    workloads = {name: guard.pick("workloads", name) for name in args.workloads}
     config = guard.configuration(args.configs[0])
     providers.preflight(config["machine"]["provider"], guard.pick("engines", config["engine"])["image"])
+    return execute(args, screen.Plain())
+
+
+def cmd_go(args):
+    """The same run, with everything around it: update, choose, check, confirm, and a picture of the progress."""
+    console = Console(highlight=False)
+    if not go.prepare(console, args):
+        return 1
+    show = game.Game(console) if console.is_terminal and not console.is_dumb_terminal else screen.Plain()
+    code = execute(args, show)
+    show.summary()
+    return code
+
+
+def execute(args, show):
+    """PAID. Rent, serve, test, and delete whatever happens. Returns an exit code."""
+    workloads = {name: guard.pick("workloads", name) for name in args.workloads}
     stack = Stack.create(args.configs, args.hours, args.ssh_from)
-    print(
-        f"Run {stack.info['run']}: worst case ${guard.ledger()[stack.info['run']]:.2f}, stops by "
-        f"{time.strftime('%H:%M', time.localtime(stack.info['deadline']))}.",
-        flush=True,
-    )
-    if sys.platform == "darwin":  # a Mac left alone goes to sleep, which cuts the connection
-        subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
+    stack.show = show
     failure, results = None, []
-    try:
-        stack.up()
-        print(f"Machine ready after {stack.info['machine_ready_s']} s.", flush=True)
-        for name in args.configs:
-            try:
-                test(stack, name, workloads, results)
-            except (RuntimeError, subprocess.SubprocessError) as error:  # the next configuration can still be tested
-                print(f"{name} failed: {error}", flush=True)
-                failure = error
-    except (Exception, KeyboardInterrupt) as error:
-        failure = error
-        # Now, not after the delete: that can take minutes, and fail with an error of its own.
-        print(f"The run stopped: {str(error) or type(error).__name__}", flush=True)
-    finally:
-        with no_interrupts():
-            none = isinstance(failure, NoneFree)
-            print("Checking that nothing is left." if none else "Deleting the machine.", flush=True)
-            cost = stack.down()
-            print(f"Deleted, and the provider lists nothing left. Estimated cost ${cost:.2f}.", flush=True)
-            save(stack, results, cost)
+    with screen.unbreakable_output(), show.running(stack, args.configs, workloads):
+        if sys.platform == "darwin":  # a Mac left alone goes to sleep, which cuts the connection
+            subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
+        try:
+            show.note(
+                f"Run {stack.info['run']}: worst case ${guard.ledger()[stack.info['run']]:.2f}, stops by "
+                f"{time.strftime('%H:%M', time.localtime(stack.info['deadline']))}."
+            )
+            stack.up()
+            show.note(f"Machine ready after {stack.info['machine_ready_s']} s.")
+            for name in args.configs:
+                try:
+                    test(stack, name, workloads, results)
+                except (RuntimeError, subprocess.SubprocessError) as error:  # the next one can still be tested
+                    show.problem(f"{name} failed: {error}")
+                    failure = error
+        except (Exception, KeyboardInterrupt) as error:
+            failure = error
+            # Now, not after the delete: that can take minutes, and fail with an error of its own.
+            reason = "you stopped it" if isinstance(error, KeyboardInterrupt) else str(error) or type(error).__name__
+            show.problem(f"The run stopped: {reason}")
+        finally:
+            with no_interrupts():
+                none = isinstance(failure, NoneFree)
+                show.deleting("Checking that nothing is left." if none else "Deleting the machine.")
+                cost = stack.down()
+                show.deleted(cost)
+                save(stack, results, cost)
     code = exit_code(failure) if failure else 0
     if code is None:
         raise failure
@@ -82,20 +101,22 @@ def test(stack, name, workloads, results):
     folder = stack.dir / name
 
     def measure(workload_name, label):
-        print(f"Testing {label}", flush=True)
+        stack.show.testing(label, workloads[workload_name], folder / label)
         levels = result["workloads"][label] = []
         request, workload = config["model"]["request"], workloads[workload_name]
         for level in load.run(
             stack.url(), stack.info["key"], request, workload, folder / label, stack.info["run"], stack.left
         ):
             levels.append(level)
+            stack.show.measured(level)
 
-    print(f"Starting {name}", flush=True)
+    stack.show.serving(config)
+    stack.show.note(f"Starting {name}")
     try:
         seconds = stack.serve(config)
         result = {"config": name, "model_start_s": seconds, "round_trip_ms": stack.round_trip_ms(), "workloads": {}}
         results.append(result)
-        print(f"Model answering after {seconds} s.", flush=True)
+        stack.show.note(f"Model answering after {seconds} s.")
         for workload_name in workloads:
             if workload_name != "router":
                 measure(workload_name, workload_name)
@@ -144,10 +165,7 @@ def save(stack, results, cost):
 def cmd_down(args):
     """Delete every machine started from here that is not confirmed deleted."""
     worst = None
-    for path in sorted(RUNS.glob("*/run.json")):
-        stack = Stack(path.parent.name)
-        if "cost_usd" in stack.info:
-            continue
+    for stack in unfinished():
         try:
             with no_interrupts():
                 print(f"{stack.info['run']}: deleted. Estimated cost ${stack.down():.2f}.")
@@ -233,16 +251,19 @@ def main():
     for name, function, help in (
         ("plan", cmd_plan, "show the worst-case cost, start nothing"),
         ("run", cmd_run, "PAID: rent, serve, test, then delete"),
+        ("go", cmd_go, "update, check, ask, then the same as run (PAID), with a live picture. Start here"),
     ):
         c = add(name, function, help)
         c.add_argument(
             "configs",
-            nargs="+",
+            nargs="*" if name == "go" else "+",
             metavar="config",
             help="a file name in configs/, without .json. Several can share one rental if machine and engine are the same",
         )
         c.add_argument("--hours", type=float, default=1, help="hard time limit, default 1")
-        if name == "run":
+        if name == "go":
+            c.add_argument("--no-update", action="store_true", help="keep this copy of the repository as it is")
+        if name != "plan":
             c.add_argument("--ssh-from", help="Scaleway: the only address allowed to connect, yours by default")
             c.add_argument("--workloads", nargs="+", default=names)
     add("down", cmd_down, "delete the machines of interrupted runs")
@@ -271,7 +292,7 @@ def main():
             file=sys.stderr,
         )
         return 3
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, EOFError):  # Ctrl+C, or Ctrl+D at a question
         print("Stopped.", file=sys.stderr)
         return 130
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:

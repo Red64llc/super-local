@@ -114,11 +114,21 @@ uv run bench stock           # free: shows which configurations can start now
 Terraform may warn that "Reading the deprecated pod attributes from the GraphQL API failed". That is expected with this key,
 and harmless. For Scaleway, see [Keys](docs/how-it-works.md#keys).
 
-**Run it.** This rents a real machine, and the provider bills you:
+**Run it.** One command does everything around a test, and shows the stack being built layer by layer:
 
 ```sh
-uv run bench run us-3090-qwen3.8-llamacpp-4bit
-uv run bench check      # is anything still running?
+uv run bench go
+```
+
+It updates this repository, lists the configurations with their worst-case cost, and checks your Terraform, key and
+spending limits. All of that is free. Then it asks. **Only after your yes does it rent a real machine, and the provider
+bills you.** An update never overwrites files you changed.
+
+In a script, or for plain text, use the parts one by one:
+
+```sh
+uv run bench run us-3090-qwen3.8-llamacpp-4bit    # paid, and starts without asking
+uv run bench check                                # is anything still running?
 ```
 
 The result and the comparison report are written to `results/`.

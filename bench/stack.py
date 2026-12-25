@@ -15,6 +15,7 @@ import urllib.request
 
 from . import engines, guard, linux, providers
 from .paths import ROOT, RUNS
+from .screen import Plain
 
 GRACE_S = 600  # the machine deletes itself this long after the run should have deleted it
 SSHD_CONFIG = ROOT / "terraform/runpod/sshd.conf"
@@ -73,6 +74,7 @@ class Stack:
         self.info = json.loads((self.dir / "run.json").read_text())
         self.key = self.dir / "ssh_key"
         self.tunnel = None
+        self.show = Plain()
 
     # ---- create ----
 
@@ -184,18 +186,25 @@ class Stack:
             if price > machine["price_per_hour"]:
                 raise guard.Refused(f"Scaleway now charges EUR {price}/h. Update config/machines.json.")
             self.info["location"] = machine["location"]
+        self.show.note("Preparing Terraform.")
         self.terraform("init", "-input=false", "-no-color", "-lockfile=readonly", timeout=self.left())
+        self.show.note("Renting the machine.")
         self.apply()
         output = json.loads(self.terraform("output", "-json", f"-state={self.dir / 'terraform.tfstate'}"))
         address = {k: v["value"] for k, v in output.items()}
         if self.info["provider"] == "runpod":
             providers.Runpod().limit(address["id"], self.info["deadline"] + GRACE_S)
+            self.show.note("Rented. Waiting for the machine to start, which includes downloading the engine.")
             address = self.wait_for_pod(address["id"])
         self.info["address"] = address
+        self.show.note("Waiting for the machine to answer.")
         self.wait_for_ssh()
+        self.show.layer("server")
         if self.info["provider"] == "scaleway":
             self.ssh("bash -s", providers.Scaleway().limit_script(address["id"], self.left() + GRACE_S))
+            self.show.note("Locking the machine down and downloading the engine.")
             self.configure()
+            self.show.layer("linux")
         self.info["machine_ready_s"] = round(time.time() - self.info["started"])
         self.info["facts"] = dict(line.split("\t", 1) for line in self.ssh(FACTS).splitlines())
         self.save()
@@ -207,7 +216,7 @@ class Stack:
         except NoneFree:
             if self.info["provider"] != "runpod":
                 raise
-            print("No such machine is free in the US. Trying Runpod's other locations.", flush=True)
+            self.show.note("No such machine is free in the US. Trying Runpod's other locations.")
             self.terraform(*options, "-var=location=[]", timeout=self.left())
 
     def wait_for_pod(self, id):
@@ -265,9 +274,10 @@ class Stack:
 
     # ---- serve ----
 
-    def server(self, action, name, **options):
+    def server(self, action, name, then="", **options):
         commands = POD if self.info["provider"] == "runpod" else DOCKER
-        return self.ssh(commands[action].replace("{image}", self.info["image"]).replace("{name}", name), **options)
+        command = commands[action] + then
+        return self.ssh(command.replace("{image}", self.info["image"]).replace("{name}", name), **options)
 
     def start(self, name, script, port):
         """Start a server and wait until it answers. Returns the seconds that took, downloads included."""
@@ -277,12 +287,28 @@ class Stack:
         self.open_tunnel(port)
         while not self.answers():
             self.left()
-            if not self.server("alive", name, check=False) and self.ssh("true", check=False):
+            if self.server("alive", name, check=False):
+                if name == "model":
+                    self.show.layer("engine")
+                self.show.tail(self.last_words(name))
+            elif self.ssh("true", check=False):
                 raise RuntimeError(f"The {name} server stopped: {self.server('log', name)[-1500:]}")
             if self.tunnel.poll() is not None:
                 self.open_tunnel(port)
             time.sleep(5)
+        if name == "model":
+            self.show.layer("engine")
+        self.show.layer(name)
         return round(time.time() - started)
+
+    def last_words(self, name):
+        """The last line of a server's log, without our key. Empty if it cannot be read: it is only there to look at."""
+        with contextlib.suppress(RuntimeError, subprocess.SubprocessError, UnicodeError):
+            text = self.server("log", name, then=" | tail -c 400").replace(self.info["key"], "<key>")
+            if len(text) >= 400:  # it may begin with the second half of our key
+                text = text[len(self.info["key"]) :]
+            return next((line.strip() for line in reversed(text.splitlines()) if line.strip()), "")
+        return ""
 
     def serve(self, config):
         return self.start("model", engines.script(config, self.info["key"]), engines.PORT)
@@ -293,6 +319,7 @@ class Stack:
 
     def stop(self, name, log):
         self.close_tunnel()
+        self.show.layer(name, up=False)
         log.parent.mkdir(exist_ok=True)
         with contextlib.suppress(RuntimeError, subprocess.SubprocessError):  # the machine is deleted anyway
             log.write_text(self.server("log", name))
@@ -370,6 +397,12 @@ class Stack:
         for secret in ("vars.json", "ssh_key", "terraform.tfstate", "terraform.tfstate.backup"):
             (self.dir / secret).unlink(missing_ok=True)
         return cost
+
+
+def unfinished():
+    """Runs started from here that are not confirmed deleted. One may still be going in another window."""
+    stacks = [Stack(path.parent.name) for path in sorted(RUNS.glob("*/run.json"))]
+    return [stack for stack in stacks if "cost_usd" not in stack.info]
 
 
 def sweep(provider, match, tries=20, wait=15):

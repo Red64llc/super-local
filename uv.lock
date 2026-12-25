@@ -2286,6 +2286,7 @@ dependencies = [
     { name = "certifi" },
     { name = "evalscope", extra = ["perf"] },
     { name = "python-dotenv" },
+    { name = "rich" },
 ]
 
 [package.dev-dependencies]
@@ -2303,6 +2304,7 @@ requires-dist = [
     { name = "certifi" },
     { name = "evalscope", extras = ["perf"], specifier = "~=1.16.0" },
     { name = "python-dotenv", specifier = ">=1.0" },
+    { name = "rich", specifier = ">=14" },
 ]
 
 [package.metadata.requires-dev]

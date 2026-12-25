@@ -137,6 +137,7 @@ def level(url, key, request, conversations, max_tokens, folder, timeout, users):
         "outputs_dir": str(folder),
         "no_timestamp": True,
         "no_test_connection": True,
+        "enable_progress_tracker": True,  # writes progress.json, which `bench go` shows
         "total_timeout": 600,
     }
     with (folder / "log.txt").open("w") as log:
