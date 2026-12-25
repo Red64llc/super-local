@@ -105,6 +105,7 @@ class Stack:
             "provider": machine["provider"],
             "name": f"{providers.PREFIX}{int(now + hours * 3600)}-{run}",
             "started": now,
+            "asked_at": None,  # when we first asked for a machine
             "deadline": now + hours * 3600,
             "usd_per_hour": guard.hourly_usd(machine, limits),
             "ssh_cidr": ssh_cidr,
@@ -129,7 +130,7 @@ class Stack:
         else:
             variables |= {"image": linux.imported(), "ssh_cidr": ssh_cidr}
         write_private(folder / "vars.json", variables)
-        guard.record(run, cost, f"{' '.join(names)}, reserved")
+        guard.record(run, cost, f"{' '.join(names)}{guard.RESERVED}")
         return cls(run)
 
     def left(self):
@@ -211,13 +212,20 @@ class Stack:
 
     def apply(self):
         options = ["apply", "-auto-approve", *self.state_args()]
+        self.info["asked_at"] = time.time()  # from here on, a machine may exist and cost money
+        self.save()
         try:
-            self.terraform(*options, timeout=self.left())
+            try:
+                self.terraform(*options, timeout=self.left())
+            except NoneFree:
+                if self.info["provider"] != "runpod":
+                    raise
+                self.show.note("No such machine is free in the US. Trying Runpod's other locations.")
+                self.terraform(*options, "-var=location=[]", timeout=self.left())
         except NoneFree:
-            if self.info["provider"] != "runpod":
-                raise
-            self.show.note("No such machine is free in the US. Trying Runpod's other locations.")
-            self.terraform(*options, "-var=location=[]", timeout=self.left())
+            self.info["asked_at"] = None
+            self.save()
+            raise
 
     def wait_for_pod(self, id):
         api = providers.Runpod()
@@ -377,9 +385,19 @@ class Stack:
 
     # ---- delete ----
 
+    def still_listed(self):
+        """Whether the provider still has something of this run. If it cannot be asked, assume so: that never hides a cost."""
+        try:
+            return any(
+                name.startswith(self.info["name"]) for _, _, name in providers.ALL[self.info["provider"]]().list()
+            )
+        except (RuntimeError, OSError):
+            return True
+
     def down(self):
         """Delete with Terraform, then ask the provider. Raises Leftover unless the provider lists nothing."""
         self.close_tunnel()
+        listed = self.still_listed()
         if (self.dir / "terraform.tfstate").exists():
             for attempt in range(3):
                 try:
@@ -389,7 +407,10 @@ class Stack:
                     print(f"Delete attempt {attempt + 1} failed: {error}", flush=True)
                     time.sleep(5)
         sweep(self.info["provider"], lambda name: name.startswith(self.info["name"]))
-        cost = self.info["usd_per_hour"] * (time.time() - self.info["started"]) / 3600
+        # A machine that was gone already had deleted itself by then at the latest.
+        end = time.time() if listed else min(time.time(), self.info["deadline"] + GRACE_S)
+        since = self.info.get("asked_at", self.info["started"])  # older runs did not save asked_at
+        cost = self.info["usd_per_hour"] * max(0, end - since) / 3600 if since else 0
         guard.record(self.info["run"], cost, f"{' '.join(self.info['configs'])}, deleted, estimate")
         self.info["cost_usd"] = cost
         self.save()

@@ -197,7 +197,8 @@ def confirm(console, configs, hours, cost):
     text.append(f" (until {time.strftime('%H:%M', time.localtime(time.time() + hours * 3600))})\n\n")
     text.append(f"${cost:.2f}", f"bold {WARN}")
     text.append(" at worst, usually less. The machine is deleted at the end, also after Ctrl+C.\n")
-    text.append(f"Spent so far: ${spent:.2f} of your ${limits['max_total_cost_usd']:.2f} limit.", DIM)
+    label = "Spent or held back" if guard.reserved() else "Spent"
+    text.append(f"{label} so far: ${spent:.2f} of your ${limits['max_total_cost_usd']:.2f} limit.", DIM)
     console.print()
     console.print(Panel(text, title="Insert coin", border_style=WARN, padding=(1, 2), width=min(80, console.width)))
     if Confirm.ask("Rent the machine and start", console=console, default=False):

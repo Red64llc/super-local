@@ -1,4 +1,6 @@
 import json
+import math
+import re
 
 import pytest
 
@@ -102,3 +104,50 @@ def test_router_rows_show_the_difference(results):
     card = rows(report.build().read_text())
     assert card["First token, for one user"] == ["+10 ms (from 200)"]
     assert card["First token, with 16 at once"] == ["not measured"]
+
+
+def test_speed_says_what_misses_the_limit_and_how_much_is_network(results):
+    late = STEP | {"first_answer_s_p50": 2.9, "first_token_s_p50": 2.9, "first_token_s_p95": 3.5}
+    name = "us-l40s-qwen3.8-vllm-8bit"
+    write(results, name, [STEP])
+    path = results / f"{name}-1.json"
+    result = json.loads(path.read_text())
+    result["workloads"]["document"] = [late]
+    path.write_text(json.dumps(result))
+    card = rows(report.build().read_text())
+    assert card["Long document: answer starts"] == ["2.9 s, over our limit of 3 s for 95% of requests"]
+    assert card["Short chat: answer starts"] == ["0.5 s"]
+    assert card["Network delay included in these times, at most"] == ["0.02 s"]
+
+
+def test_total_spent_leaves_out_what_is_only_held_back(results):
+    guard.record("aaaa", 0.9, "x" + guard.RESERVED)
+    guard.record("bbbb", 0.9, "x" + guard.RESERVED)
+    guard.record("bbbb", 0.76, "x, deleted, estimate")
+    text = report.build().read_text()
+    assert "Total spent on tests so far: $0.76 (estimate). Another $0.90 is held back" in text
+    assert "not confirmed as deleted: aaaa." in text
+    assert sum(guard.ledger().values()) == pytest.approx(1.66)  # the spending stop still counts both
+
+
+@pytest.mark.parametrize("per_reply", [0.0005, 0.0011, 0.0014, 0.0016, 0.0019, 0.0095])
+def test_break_even_is_true_at_every_volume(results, monkeypatch, per_reply):
+    write(results, "us-l40s-qwen3.8-vllm-8bit", [STEP | {"requests_per_s": 0.2}])
+    column = report.Column(json.loads(next(results.glob("us-*.json")).read_text()), [], guard.load("limits"))
+    monkeypatch.setattr(report, "hosted_reply", lambda price: per_reply)
+    said = [int(n.replace(",", "")) for n in re.findall(r"[\d,]*\d", column.break_even(None))]
+    capacity = column.replies_per_month
+
+    def cheaper(volume):
+        return math.ceil(volume / capacity) * column.monthly < volume * per_reply
+
+    volumes = range(1000, int(12 * capacity), 1000)
+    if not said:
+        assert not any(map(cheaper, volumes))
+        return
+    start, end, always = said if len(said) == 3 else (said[0], capacity, said[0])
+    assert not any(cheaper(v) for v in volumes if v < start - 1)
+    assert all(cheaper(v) for v in volumes if start + 1 < v < end - 1 or v > always + 1)
+    if len(said) == 3:
+        assert not cheaper(end + 1)
+        assert not cheaper(always - 1)

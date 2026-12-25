@@ -78,8 +78,15 @@ class Column:
         if not self.replies_per_month:
             return UNKNOWN
         volume = self.monthly / hosted_reply(price)
-        # A second machine doubles the cost and the capacity alike, so it never changes the answer.
-        return f"from {volume:,.0f}" if volume <= self.replies_per_month else "never"
+        capacity = self.replies_per_month
+        if volume >= capacity:
+            return "never"
+        # A machine more costs as much as a full one while it is still nearly empty. So just past what the machines can
+        # serve, the hosted service can be cheaper again. This is the largest number of machines where that happens.
+        machines = math.ceil(1 / (1 - volume / capacity)) - 1
+        if machines <= 1:
+            return f"from {volume:,.0f}"
+        return f"from {volume:,.0f} to {capacity:,.0f}, and always from {machines * volume:,.0f}"
 
     def speed(self, workload, field):
         levels = self.result["workloads"].get(workload)
@@ -88,7 +95,16 @@ class Column:
     def answer(self, workload):
         value = self.speed(workload, "first_answer_s_p50")
         missing = self.speed(workload, "without_answer")
-        return seconds(value) + (f" ({missing} replies ended before an answer)" if missing else "")
+        slow = self.speed(workload, "first_token_s_p95")
+        return (
+            seconds(value)
+            + (
+                f", over our limit of {load.FIRST_TOKEN_S:g} s for {load.SHARE:.0%} of requests"
+                if slow and slow > load.FIRST_TOKEN_S
+                else ""
+            )
+            + (f" ({missing} replies ended before an answer)" if missing else "")
+        )
 
     def router(self, users, field, scale, unit, digits=0):
         """The value without the router, and the difference it made."""
@@ -153,8 +169,11 @@ def scorecard(columns, published):
     )
     out += [
         f"A standard reply is {STANDARD_INPUT:,} tokens in and {STANDARD_OUTPUT} out. The machine runs all month and "
-        "gets a twin when one cannot serve the volume. That assumes replies spread evenly over the month, which is "
-        "optimistic. Staff time and tax are not included.",
+        "gets a twin when one cannot serve the volume. A new twin is nearly empty but costs the full price, so a hosted "
+        "service can be cheaper again for a while. That assumes replies spread evenly over the month, which is "
+        "optimistic. How many replies a machine can serve comes from the short chat test, whose requests can be a little "
+        "shorter than the standard reply (see Tokens in below), which is also slightly optimistic. Staff time and tax "
+        "are not included.",
         "",
     ]
     out += section(
@@ -167,11 +186,18 @@ def scorecard(columns, published):
             ("Long document: reply complete", lambda c: seconds(c.speed("document", "latency_s_p50"))),
             ("Next question on that document: answer starts", lambda c: c.answer("document-again")),
             ("Coding chat that keeps growing: answer starts", lambda c: c.answer("coding")),
+            (
+                "Network delay included in these times, at most",
+                lambda c: f"{c.result['round_trip_ms'] / 1000:.2f} s" if c.result["round_trip_ms"] else UNKNOWN,
+            ),
             ("Linux kernel of the machine", lambda c: c.fact("Linux kernel")),
             ("NVIDIA driver of the machine", lambda c: c.fact("GPU driver")),
         ],
     )
     out += [
+        "The network delay is the time of a tiny request from the computer that ran the test to the machine and back. "
+        "It depends on how far apart they are, not on the configuration.",
+        "",
         "The kernel and the driver belong to the machine, not to our software, and may differ between providers. "
         "A small difference in speed or load between two machines can come from them.",
         "",
@@ -189,6 +215,7 @@ def scorecard(columns, published):
         ],
     )
     out += [
+        "Measured with the short chat only. "
         f"Limits: the first token within {load.FIRST_TOKEN_S} seconds, then at most {load.PER_TOKEN_S * 1000:.0f} ms per token, "
         f"both met by {load.SHARE:.0%} of requests. Requests at once are not employees: one person rarely waits for a reply all day.",
         "",
@@ -381,7 +408,7 @@ def details(columns):
     out += table(
         ["", *(c.name for c in columns)],
         [[f, *(c.fact(f) for c in columns)] for f in facts]
-        + [["Network round trip, ms", *(number(c.result["round_trip_ms"], 1) for c in columns)]],
+        + [["Tiny request there and back, ms", *(number(c.result["round_trip_ms"], 1) for c in columns)]],
     )
     return out
 
@@ -422,6 +449,18 @@ def sources(columns, published):
     return out
 
 
+def spent():
+    """What the tests cost, apart from what is only held back for runs that were never settled."""
+    held = guard.reserved()
+    text = f"Total spent on tests so far: ${sum(guard.ledger().values()) - sum(held.values()):.2f} (estimate)."
+    if held:
+        text += (
+            f" Another ${sum(held.values()):.2f} is held back at the worst case, because these runs are not confirmed as "
+            f"deleted: {', '.join(held)}. `uv run bench down` settles them."
+        )
+    return text
+
+
 def build():
     results = latest()
     limits, published = guard.load("limits"), guard.load("published")
@@ -429,7 +468,7 @@ def build():
     out = [
         "# Which configuration fits?",
         "",
-        f"Total spent on tests so far: ${sum(guard.ledger().values()):.2f} (estimate).",
+        spent(),
         "",
     ]
     if columns:
