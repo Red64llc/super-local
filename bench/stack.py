@@ -40,6 +40,7 @@ FACTS = r"""
 show() { printf '%s\t%s\n' "$1" "$(eval "$2" 2>/dev/null | head -n 1)"; }
 show GPU 'nvidia-smi --query-gpu=name --format=csv,noheader'
 show 'GPU driver' 'nvidia-smi --query-gpu=driver_version --format=csv,noheader'
+show 'Linux kernel' 'uname -r'
 show 'GPU memory' 'nvidia-smi --query-gpu=memory.total --format=csv,noheader'
 show 'GPU power limit' 'nvidia-smi --query-gpu=power.limit --format=csv,noheader'
 show CPU "sed -n 's/^model name.*: //p' /proc/cpuinfo"

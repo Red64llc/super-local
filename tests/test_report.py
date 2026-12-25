@@ -43,6 +43,19 @@ def test_scorecard(results):
     assert "This report does not test whether the model is good enough for your work." in text
 
 
+def test_kernel_and_driver_stand_next_to_the_speed(results):
+    name = "us-l40s-qwen3.8-vllm-8bit"
+    write(results, name, [STEP])
+    path = results / f"{name}-1.json"
+    result = json.loads(path.read_text())
+    result["facts"] |= {"Linux kernel": "6.8.0-60-generic", "GPU driver": ""}  # empty when the machine did not say
+    path.write_text(json.dumps(result))
+    text = report.build().read_text()
+    speed = rows(text.split("### Speed")[1].split("###")[0])
+    assert speed["Linux kernel of the machine"] == ["6.8.0-60-generic"]
+    assert speed["NVIDIA driver of the machine"] == ["unknown"]
+
+
 def test_only_the_newest_result_counts(results):
     name = "us-l40s-qwen3.8-vllm-8bit"
     write(results, name, [STEP | {"users": 8}], started=2)

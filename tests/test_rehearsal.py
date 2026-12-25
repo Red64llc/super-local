@@ -2,6 +2,7 @@
 
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -103,6 +104,7 @@ def test_two_configurations_on_one_rental(pod, bench, results, tmp_path):
         assert [s["failed"] for s in result["workloads"]["chat"]] == [0, 0]
         assert result["location"] == "US-TX-3"
         assert result["facts"]["CPU"]
+        assert result["facts"]["Linux kernel"] == platform.release()  # a container shows its machine's kernel
         [log] = (tmp_path / "runs").glob(f"*/{name}/model.log")
         assert guard.configuration(name)["model"]["source"] in log.read_text()  # the server was really restarted
     assert LLAMA_4 in (results / "report.md").read_text()
