@@ -17,6 +17,16 @@
         "score": 80.1,
         "source": "https://arxiv.org/abs/2508.10925",
         "read_on": "2026-12-24"
+      },
+      "Gemma 4 31B": {
+        "score": 84.3,
+        "source": "https://ai.google.dev/gemma/docs/core/model_card_4",
+        "read_on": "2026-12-25"
+      },
+      "Nemotron 3.5 Lightning 30B-A3B": {
+        "score": 75.4,
+        "source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4",
+        "read_on": "2026-12-25"
       }
     }
   },

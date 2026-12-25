@@ -1,0 +1,9 @@
+{
+  "purpose": "A larger European model on a professional GPU",
+  "machine": "runpod-pro6000",
+  "model": "mistral-small-4-119b-nvfp4",
+  "engine": "vllm",
+  "args": [
+    "--max-model-len=32768"
+  ]
+}
