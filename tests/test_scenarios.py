@@ -143,3 +143,23 @@ def test_the_price_of_a_weaker_model_is_a_minimum():
     weak, strong = json.loads(done.stdout)
     assert weak == {"amount": "At least $2,800", "per": "for the job, before repairs"}
     assert strong == {"amount": "About $2,800", "per": "for the job"}
+
+
+def test_the_same_model_at_the_same_company_reads_as_two_different_offers(pages):
+    if not shutil.which("node"):
+        pytest.skip("needs Node.js")
+    script = (
+        "const Plan = require(process.argv[1]), data = JSON.parse(require('fs').readFileSync(0));"
+        "const s = data.scenarios['company-brain'], { pick, own } = Plan.options(data, s, Plan.defaults(s));"
+        "console.log(JSON.stringify([pick, own].map((o) => [o.model, o.seller, Plan.name(o), Plan.price(o, s).per])));"
+    )
+    done = subprocess.run(
+        ["node", "-e", script, publish.WEB / "plan.js"],
+        input=json.dumps(data(pages, "company-brain")), capture_output=True, text=True, check=True,
+    )  # fmt: skip
+    service, server = json.loads(done.stdout)
+    assert service[:2] == server[:2] == ["Qwen3.8 27B", "Scaleway"]
+    assert "as a service" in service[2]
+    assert "whole" in server[2]
+    assert service[3].endswith("paid by use")
+    assert server[3].endswith("paid day and night")

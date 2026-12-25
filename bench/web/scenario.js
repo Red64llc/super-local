@@ -82,11 +82,12 @@
   const basis = () => s.basis.replace(/\{(\w+)\}/g, (_, key) => number(v[key]));
 
   // Whether being busy pays off: the same model, on a rented server and as a service.
-  function busy({ own, same }) {
+  function busy({ own, same, pick }) {
     if (!own || !same) return [];
     const share = own.hours / own.servers / data.hours * 100;
     const use = s.period === "job" ? "You rent the server only until the job is done, and it works day and night until then."
       : `The server would be busy only ${share < 1 ? "less than 1" : number(Math.round(share))}% of the time, and you pay for all of it.`.replace("only less", "less");
+    if (own.model === pick.model) return []; // the card says it already
     return [make("p", {}, make("b", {}, "Is renting a server cheaper? "),
       `${own.cost < same.cost ? "Yes, for the same model" : "No"}. The same work with ${own.model} costs about ${Plan.money(own.cost)} on ${own.servers > 1 ? `${own.servers} servers` : "a server"} you rent, and about ${Plan.money(same.cost)} at ${same.seller}. ${use}`)];
   }
@@ -99,12 +100,20 @@
     return out.join(" ");
   }
 
-  function option(title, o) {
+  // The same model as our answer has another price, because the server is rented whole.
+  function whole(o, pick) {
+    if (o.kind !== "own" || pick.kind !== "hosted" || o.model !== pick.model) return "";
+    const many = o.servers > 1, share = Math.max(1, Math.round(o.hours / o.servers / data.hours * 100));
+    return `Same model as our answer, but on ${many ? "servers" : "a server"} that nobody else uses. As a service, you share servers with others and pay only for your questions. `
+      + `Here you pay for ${many ? "whole servers" : "the whole server"}, although your questions keep ${many ? "them" : "it"} busy only about ${share}% of the time. `;
+  }
+
+  function option(title, o, pick) {
     const { amount, per } = Plan.price(o, s);
     const note = warning(o) || (like(o) ? `${like(o)[0].toUpperCase()}${like(o).slice(1)} at ${s.work}.` : "");
     const time = o.days ? `One server needs about ${days(o)} days, two need ${days(o, 2)}. ` : "";
     return make("article", { className: "card" }, make("h3", {}, title), make("p", { className: "what" }, Plan.name(o)),
-      make("p", { className: "cost-line" }, make("b", {}, amount), ` ${per}`), make("p", {}, `${time}${reads(o)}. ${note}`));
+      make("p", { className: "cost-line" }, make("b", {}, amount), ` ${per}`), make("p", {}, `${whole(o, pick)}${time}${reads(o)}. ${note}`));
   }
 
   function show() {
@@ -120,7 +129,7 @@
     const no = `If no AI company may receive ${s.text}`, low = "If a low price matters more than strength";
     if (own && own !== pick) others.push([own === cheap ? `${no}, or a low price matters more than strength` : no, own]);
     if (cheap !== pick && cheap !== own) others.push([low, cheap]);
-    $("others").replaceChildren(...others.map(([title, o]) => option(title, o)));
+    $("others").replaceChildren(...others.map(([title, o]) => option(title, o, pick)));
     $("busy").replaceChildren(...busy(found));
 
     s.jobs.forEach((job, i) => {

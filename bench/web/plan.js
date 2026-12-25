@@ -83,15 +83,16 @@ const Plan = {
   // The price, and what it leaves out. A weaker model needs more repairs, which nobody has counted, so its price is a minimum.
   price(o, s) {
     const least = s.extra && o.strong === false;
+    const paid = s.period === "month" && (o.kind === "own" ? "paid day and night" : "paid by use");
     return {
       amount: `${least ? "At least" : "About"} ${Plan.money(o.cost)}`,
-      per: [s.period === "month" ? "a month" : `for ${s.unit}`, s.covers, least && s.extra].filter(Boolean).join(", ").replace("a month, for", "a month for"),
+      per: [s.period === "month" ? "a month" : `for ${s.unit}`, s.covers, paid, least && s.extra].filter(Boolean).join(", ").replace("a month, for", "a month for"),
     };
   },
 
   name(o) {
-    if (o.kind === "hosted") return `Use ${o.model}, run by ${o.seller}`;
-    return `Rent ${o.servers === 1 ? "one" : o.servers.toLocaleString("en-US")} ${o.gpu} server${o.servers > 1 ? "s" : ""} at ${o.seller}, and run ${o.model} on ${o.servers > 1 ? "them" : "it"}`;
+    if (o.kind === "hosted") return `Use ${o.model} as a service from ${o.seller}`;
+    return `Rent ${o.servers === 1 ? "a whole" : `${o.servers.toLocaleString("en-US")} whole`} ${o.gpu} server${o.servers > 1 ? "s" : ""} at ${o.seller}, and run ${o.model} on ${o.servers > 1 ? "them" : "it"}`;
   },
 };
 if (typeof module !== "undefined") module.exports = Plan;
