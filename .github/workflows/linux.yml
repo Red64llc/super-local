@@ -42,6 +42,6 @@ jobs:
           tag=$(jq -r .url "$GITHUB_WORKSPACE/config/linux.json" | cut -d/ -f8)
           sha256sum super-local-linux.qcow2 | tee super-local-linux.qcow2.sha256
           if gh release view "$tag" > /dev/null 2>&1; then echo "$tag is stored already"; exit; fi
-          gh release create "$tag" super-local-linux.qcow2 super-local-linux.qcow2.sha256 --latest=false \
+          gh release create "$tag" super-local-linux.qcow2 super-local-linux.qcow2.sha256 packages.txt --latest=false \
             --target "$GITHUB_SHA" --title "Hardened Linux image ($tag)" \
-            --notes "Based on Debian 13, hardened, with NVIDIA's GPU driver and Docker. Holds no keys and no passwords. The NVIDIA driver is included unmodified, under the NVIDIA Driver License Agreement: https://www.nvidia.com/en-us/drivers/nvidia-license/linux/"
+            --notes "Based on Debian 13, hardened, with NVIDIA's GPU driver and Docker. packages.txt lists every package inside. Holds no keys and no passwords. The NVIDIA driver is included unmodified, under the NVIDIA Driver License Agreement: https://www.nvidia.com/en-us/drivers/nvidia-license/linux/"

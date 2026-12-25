@@ -1,6 +1,11 @@
+# Only what the two roles we use need. The hardening collection also asks for MySQL helpers, for a role we do not use,
+# so build.sh installs this list with --no-deps.
 collections:
   - name: devsec.hardening
     version: 11.0.0
-  - name: community.docker # devsec.hardening asks for these without a version
-  - name: community.general
   - name: ansible.posix
+    version: 2.2.2
+  - name: community.crypto
+    version: 3.7.0
+  - name: community.general
+    version: 14.1.0

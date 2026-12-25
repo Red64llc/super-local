@@ -91,7 +91,25 @@ def test_the_firewall_blocks_a_program_that_listens(machine):
 
 
 def test_what_built_the_image_is_gone(machine):
-    machine.ssh("! command -v gcc && ! command -v dkms && ! ls /var/lib/dkms")
+    tools = "/usr/bin/*gcc* /usr/bin/*cpp* /usr/bin/ld /usr/bin/make /usr/sbin/dkms /usr/src/linux* /var/lib/dkms"
+    assert machine.ssh(f"ls -d {tools} 2>/dev/null || true") == ""
+
+
+def test_only_what_it_needs_is_installed(machine):
+    listed = machine.ssh("dpkg-query --show --showformat '${db:Status-Status} ${Package} ${Version}\\n'")
+    packages = [line.split(maxsplit=1)[1] for line in listed.splitlines() if line.startswith("installed ")]
+    Path(IMAGE).with_name("packages.txt").write_text("\n".join(packages) + "\n")  # stored next to the image
+    print(f"{len(packages)} packages")
+    names = {package.split()[0] for package in packages}
+    unwanted = ("mysql", "mariadb", "postgresql", "apache2", "nginx", "avahi", "telnet", "tcpdump", "socat", "screen",
+                "vim", "wget", "reportbug", "qemu", "xserver", "gcc", "g++", "cpp", "make", "dkms", "binutils",
+                "linux-headers", "libc6-dev")  # fmt: skip
+    found = {name for name in names if name.startswith(unwanted)} - {"gcc-14-base"}  # which holds no compiler
+    assert not found
+
+
+def test_the_disk_grows_to_fill_the_machine(machine):
+    assert int(machine.ssh("df --output=size --block-size=1G / | tail -1")) > 20
 
 
 def test_the_gpu_software_fits_together(machine):

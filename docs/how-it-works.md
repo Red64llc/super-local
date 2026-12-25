@@ -98,7 +98,8 @@ A virtual machine also needs a system to start from. [`image/linux/`](../image/l
 image, with the [dev-sec hardening collection](https://github.com/dev-sec/ansible-collection-hardening), a firewall,
 automatic security updates, NVIDIA's driver and Docker. It has no passwords and no keys. GitHub starts each new image in a
 virtual machine, checks it from inside and outside, and stores it as a
-[release file](https://github.com/red64llc/super-local/releases). There is no GPU in that check.
+[release file](https://github.com/red64llc/super-local/releases), with a list of every package inside. Compilers, editors
+and network tools that the server does not need are removed. There is no GPU in that check.
 
 Scaleway can only import an image from its own storage, so each account needs a copy. `uv run bench image` downloads the
 file, checks that it is the expected one, and uploads it. Scaleway does not officially support systems of your own on GPU

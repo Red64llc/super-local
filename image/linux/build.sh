@@ -15,8 +15,10 @@ qemu-img resize disk.qcow2 10G
 ssh-keygen -qt ed25519 -N "" -f key
 "$here/boot.sh" disk.qcow2 key.pub 22
 address=(-i "127.0.0.1," -u root --private-key key -e ansible_port=2200)
+# Ansible loads code for DSA, an old kind of SSH key, whether it is used or not. We use ed25519.
+export PYTHONWARNINGS="ignore:DSA is deprecated"
 export ANSIBLE_HOST_KEY_CHECKING=False ANSIBLE_COLLECTIONS_PATH=$PWD/collections
-ansible-galaxy collection install -r "$here/requirements.yml"
+ansible-galaxy collection install --no-deps -r "$here/requirements.yml"
 ansible-playbook "${address[@]}" "$here/hardened.yml"
 
 pid=$(cat qemu.pid)

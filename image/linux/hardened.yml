@@ -4,6 +4,7 @@
   become: true
   gather_facts: false # not before it answers
   vars:
+    ansible_python_interpreter: /usr/bin/python3
     nvidia_driver: 595.112.13 # CUDA 13.2, which our vLLM needs, asks for 595.71 or newer
     container_toolkit: 1.20.3-1
     os_auditd_enabled: true
@@ -81,7 +82,9 @@
         modules=/lib/modules/$(uname -r)
         cp -r "$modules/updates/dkms" /root/built
         apt-mark manual firmware-nvidia-gsp nvidia-kernel-support
-        DEBIAN_FRONTEND=noninteractive apt-get purge -yq --autoremove nvidia-kernel-open-dkms dkms linux-headers-amd64 g++ gcc make
+        # apt never removes the running kernel's headers by itself, and they keep the compiler. So they are named here.
+        DEBIAN_FRONTEND=noninteractive apt-get purge -yq --autoremove nvidia-kernel-open-dkms dkms make g++ gcc gcc-14 \
+          binutils libc6-dev perl 'linux-headers-*' 'linux-kbuild-*'
         rm -rf /var/lib/dkms
         mkdir -p "$modules/updates"
         mv /root/built "$modules/updates/nvidia"
@@ -96,7 +99,13 @@
 
     - name: Remove what a server for one job does not need
       ansible.builtin.apt:
-        name: [avahi-daemon, telnet, ftp, rsync]
+        name:
+          # network tools: they help an intruder more than us (cloud-init needs netcat, so that one stays)
+          [avahi-daemon, bind9-host, ftp, rsync, screen, socat, tcpdump, telnet, traceroute, wget, ssh-import-id,
+          # comforts for people who work on the machine
+          apt-listchanges, bash-completion, man-db, manpages, groff-base, reportbug, vim, vim-tiny, vim-common,
+          # tools for making disk images. cloud-init enlarges the disk itself
+          cloud-image-utils, cloud-initramfs-growroot, cloud-utils, genisoimage, qemu-utils]
         state: absent
         purge: true
         autoremove: true
