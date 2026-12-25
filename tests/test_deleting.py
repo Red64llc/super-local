@@ -264,7 +264,8 @@ def test_an_unexpected_system_error_is_reported(runpod, limits, bench, monkeypat
 
     monkeypatch.setattr(stack.Stack, "up", fail)
     assert bench("run", CONFIG) == 1
-    assert "Failed: no such program" in capsys.readouterr().err
+    shown = capsys.readouterr()
+    assert (shown.out + shown.err).count("no such program") == 1
 
 
 def test_check_skips_a_provider_without_a_key(runpod, bench, monkeypatch, capsys):

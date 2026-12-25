@@ -65,6 +65,8 @@ class Api(BaseHTTPRequestHandler):
 @pytest.fixture(scope="module")
 def image():
     """Our real layer, as image/Dockerfile builds it, on a small stand-in for an engine's image."""
+    if os.environ.get("TEST_POD_IS_BUILT") == "true":  # GitHub keeps it from an earlier run with the same files
+        return
     network = ["--network=host", "--build-arg=HTTPS_PROXY"]
     if os.environ.get("SSL_CERT_FILE"):  # behind a company proxy with a certificate of its own
         network.append(f"--secret=id=ca,src={os.environ['SSL_CERT_FILE']}")
@@ -158,7 +160,7 @@ def test_one_broken_configuration_does_not_stop_the_next(pod, bench, results, mo
 def test_too_expensive_machine_is_deleted(pod, bench, results, monkeypatch, capsys):
     monkeypatch.setattr(guard, "hourly_usd", lambda machine, limits: 0.4)  # Runpod's stand-in charges 0.5
     assert bench("run", LLAMA_8, "--hours", "0.2") == 2
-    assert "more than the $0.40/h planned" in capsys.readouterr().err
+    assert "more than the $0.40/h planned" in capsys.readouterr().out
     assert docker("container", "inspect", POD, check=False).returncode != 0
 
 

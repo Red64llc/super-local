@@ -51,7 +51,7 @@ audit of a running system.
 | **Load** | How many requests can it serve at once before people notice? |
 | **Recovery** | If the server dies, how long until a new one answers? |
 | **Data security** | Who is able to read my prompts and documents? |
-| **Sovereignty** | Which country are the servers in, and the company behind them? |
+| **Sovereignty** | Are the servers and the company behind them in your own region? We test a US company with a US provider, and a European company with a European one |
 | **Lock-in** | Can I move to another provider, engine or model? |
 | **Complexity** | What does my team have to look after? |
 
@@ -99,7 +99,7 @@ uv run bench plan us-3090-qwen3.8-llamacpp-4bit
 | On that screen | Choose |
 |---|---|
 | Expires | A date. A key that expires does less harm if it leaks |
-| Developer API | **Read** and **Write** for **Pods**, and nothing else |
+| Developer API | **Read** and **Write** for **Pods**, **Read** for **Catalog** (shows which GPUs are free), and nothing else |
 | GraphQL API | No access |
 | Serverless endpoints | No access |
 
@@ -108,6 +108,7 @@ Copy the key when it is shown, and put it in a file named `.env`:
 ```sh
 cp .env.example .env         # then open .env and paste the key after RUNPOD_API_KEY=
 uv run bench check runpod    # free: shows whether the key can read
+uv run bench stock           # free: shows which configurations can start now
 ```
 
 Terraform may warn that "Reading the deprecated pod attributes from the GraphQL API failed". That is expected with this key,

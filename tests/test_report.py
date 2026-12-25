@@ -37,7 +37,8 @@ def test_scorecard(results):
     assert card["Cheaper than the same model as a hosted service"] == ["not measured", "never"]
     assert card["Most requests at once within the limits"] == ["0: too slow even for 1", "2"]
     assert card["From no machine to a working service"] == ["10 minutes", "10 minutes"]
-    assert card["Servers and company both in France"] == ["yes", "no"]
+    assert card["For a European company: servers and provider both in Europe"] == ["yes", "no"]
+    assert card["For a US company: servers and provider both in the US"] == ["no", "yes"]
     assert card["Same model and engine tested at a second provider"] == ["yes (runpod)", "yes (scaleway)"]
     assert "[89.2](https://huggingface.co/Qwen/Qwen3.8-27B)" in text
     assert "This report does not test whether the model is good enough for your work." in text
@@ -54,6 +55,14 @@ def test_kernel_and_driver_stand_next_to_the_speed(results):
     speed = rows(text.split("### Speed")[1].split("###")[0])
     assert speed["Linux kernel of the machine"] == ["6.8.0-60-generic"]
     assert speed["NVIDIA driver of the machine"] == ["unknown"]
+
+
+def test_a_us_provider_elsewhere_is_not_reported_as_us_servers(results):
+    write(results, "us-l40s-qwen3.8-vllm-8bit", [STEP], location="EU-RO-1")
+    card = rows(report.build().read_text())
+    assert card["Location of the servers in this test"] == ["EU-RO-1"]
+    assert card["For a US company: servers and provider both in the US"] == ["no"]
+    assert card["For a European company: servers and provider both in Europe"] == ["no"]
 
 
 def test_only_the_newest_result_counts(results):

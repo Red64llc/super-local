@@ -2,6 +2,7 @@
 name: Tests
 on:
   push:
+    branches: [main] # other branches are tested once, by their pull request
   pull_request:
 permissions:
   contents: read
@@ -18,7 +19,33 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check
       - run: uv run ruff format --check
-      - run: uv run pytest --cov --cov-report=term-missing --durations=5
+      - run: uv run pytest --cov --cov-report=term-missing --durations=5 --ignore=tests/test_rehearsal.py
+  # Whole runs against a stand-in for a rented machine. Slow, so in three parts. The last part is everything not named before it.
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [router, broken or ollama, not router and not broken and not ollama]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - name: Fetch the stand-in machine, if the files it is made of did not change
+        id: pod
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: pod.tar
+          key: pod-${{ hashFiles('image/Dockerfile', 'image/router/**', 'tests/pod/**', 'tests/mock_server.py') }}
+      - if: steps.pod.outputs.cache-hit == 'true'
+        run: docker load --input pod.tar
+      - run: uv run pytest tests/test_rehearsal.py -k "$PART" --durations=5
+        env:
+          PART: ${{ matrix.part }}
+          TEST_POD_IS_BUILT: ${{ steps.pod.outputs.cache-hit }}
+      - if: steps.pod.outputs.cache-hit != 'true'
+        run: docker save --output pod.tar super-local-test-pod
   engine:
     runs-on: ubuntu-latest
     timeout-minutes: 20

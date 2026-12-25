@@ -99,6 +99,12 @@ class Column:
         without, routed = (v * scale for v in values)
         return f"{routed - without:+,.{digits}f} {unit} (from {without:,.{digits}f})".replace("  ", " ")
 
+    def servers_in(self):
+        """The region where this test really ran. Runpod's data centers are named US-TX-3, EU-RO-1 or EUR-IS-1."""
+        place = (self.result["location"] or "").lower()
+        regions = {"us-": "the US", "eu": "Europe", "fr-": "Europe"}
+        return next((region for start, region in regions.items() if place.startswith(start)), None)
+
     def fact(self, name):
         return self.result["facts"].get(name) or "unknown"
 
@@ -226,12 +232,12 @@ def scorecard(columns, published):
         [
             *(
                 (
-                    f"Servers and company both in {place}",
-                    lambda c, country=country: yes(c.provider["country"] == country),
+                    f"For a {place} company: servers and provider both in {region}",
+                    lambda c, region=region: yes(c.provider["region"] == region == c.servers_in()),
                 )
-                for country, place in (("US", "the US"), ("France", "France"))
+                for region, place in (("the US", "US"), ("Europe", "European"))
             ),
-            ("Location", lambda c: c.result["location"] or "unknown"),
+            ("Location of the servers in this test", lambda c: c.result["location"] or "unknown"),
             ("Company", lambda c: c.provider["company"]),
             ("Law", lambda c: c.provider["law"]),
             ("Certificates", lambda c: c.provider["certificates"]),
