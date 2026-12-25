@@ -2,16 +2,14 @@
 const Plan = {
   // The values a page starts with.
   defaults(s) {
-    const v = { leave: "yes", need: s.need, jobs: s.jobs.map(() => ({})) };
+    const v = { need: s.need, jobs: s.jobs.map(() => ({})) };
     for (const [key, input] of Object.entries(s.inputs)) v[key] = input.value;
-    for (const [key, choice] of Object.entries(s.choices)) v[key] = Object.keys(choice.options)[0];
     return v;
   },
 
   // What one piece of work takes: the figures of the scenario, unless the reader typed others.
   each(s, v, i) {
-    const job = s.jobs[i];
-    return { ...(job.by ? job.tokens[v[job.by]] : job.tokens), ...v.jobs[i] };
+    return { ...s.jobs[i].tokens, ...v.jobs[i] };
   },
 
   count(s, v, i) {
@@ -27,14 +25,11 @@ const Plan = {
     return sum;
   },
 
-  // Your own server: how long it works, how many you need, what that costs.
+  // A server you rent: how long it works, how many you need, what that costs.
   own(o, s, v, hoursPerMonth) {
     const t = Plan.tokens(s, v), write = s.waits ? o.speed.write_waiting : o.speed.write;
     const hours = (t.new / o.speed.read + t.again / o.speed.again + t.out / write) / 3600;
-    if (s.period === "job") { // deleted when the work is done
-      const servers = Math.max(1, Math.ceil(hours / (v[s.deadline] * hoursPerMonth)));
-      return { hours, servers, cost: hours * o.hourly, days: hours / servers / 24 };
-    }
+    if (s.period === "job") return { hours, servers: 1, cost: hours * o.hourly, days: hours / 24 }; // deleted when the work is done
     const busiest = s.peak ? hours / v[s.peak.days] * v[s.peak.share] / 100 : 0; // hours of work that arrive in one hour
     const servers = Math.max(1, Math.ceil(Math.max(hours / hoursPerMonth, busiest)));
     return { hours, servers, cost: servers * o.hourly * hoursPerMonth };
@@ -42,13 +37,16 @@ const Plan = {
 
   // A hosted service. Without a price for text read again, it costs as much as new text.
   hosted(o, s, v) {
-    const cost = s.jobs.reduce((sum, job, i) => {
+    const parts = { new: 0, again: 0, out: 0 };
+    s.jobs.forEach((job, i) => {
       const n = Plan.count(s, v, i), each = Plan.each(s, v, i);
       const p = each.again && o.long ? o.long : o.price; // agents send long texts, and some sellers charge more for those
       const first = each.again ? p.cache_write ?? p.input : p.input;
-      return sum + n * (each.new * first + each.again * (p.cached ?? p.input) + each.out * p.output) / 1e6;
-    }, 0);
-    return { cost };
+      parts.new += n * each.new * first / 1e6;
+      parts.again += n * each.again * (p.cached ?? p.input) / 1e6;
+      parts.out += n * each.out * p.output / 1e6;
+    });
+    return { cost: parts.new + parts.again + parts.out, parts };
   },
 
   // true, false, or null when nobody has scored the model
@@ -67,19 +65,28 @@ const Plan = {
     })).sort((a, b) => a.cost - b.cost);
     const own = all.find((o) => o.home && o.kind === "own");
     const open = all.filter((o) => o.home);
-    const service = open.find((o) => o.strong) ?? open.find((o) => o.kind === "hosted" && o.strong !== null);
-    const pick = v.leave === "yes" ? service ?? own : own;
-    const cheap = v.leave === "yes" ? open.find((o) => o.kind === "hosted" && o.strong !== null) : undefined;
+    const pick = open.find((o) => o.strong) ?? open.find((o) => o.kind === "hosted" && o.strong !== null) ?? own;
     const same = own && open.find((o) => o.kind === "hosted" && o.model === own.model);
-    return { all, pick, own, same, service, cheap: cheap === pick ? undefined : cheap, enough: open.filter((o) => o.strong).length };
+    return { all, pick, own, same, cheap: open[0], enough: open.filter((o) => o.strong).length };
   },
 
   // ---- words ----
 
-  money(n) {
+  // Two digits are enough for an estimate.
+  step: (n) => 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1),
+
+  money(n, digits = Plan.step(n)) {
     if (n < 1) return "less than $1";
-    const digits = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1);
     return `$${(Math.round(n / digits) * digits).toLocaleString("en-US")}`;
+  },
+
+  // The price, and what it leaves out. A weaker model needs more repairs, which nobody has counted, so its price is a minimum.
+  price(o, s) {
+    const least = s.extra && o.strong === false;
+    return {
+      amount: `${least ? "At least" : "About"} ${Plan.money(o.cost)}`,
+      per: [s.period === "month" ? "a month" : `for ${s.unit}`, s.covers, least && s.extra].filter(Boolean).join(", ").replace("a month, for", "a month for"),
+    };
   },
 
   name(o) {

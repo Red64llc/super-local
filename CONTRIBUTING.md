@@ -35,8 +35,9 @@ without access to any provider key.
 
 The first page starts from what a company wants to do. Each scenario is an entry in `config/scenarios.json`, without code:
 
-- `sentence`: what the reader wants, with `{name}` for each of the `inputs` and `choices`. `{leave}` asks if another company
-  may run the AI.
+- `sentence`: what the reader wants, with `{name}` for the one number the reader fills in. Give the other `inputs` `"more": true`,
+  and they move to the details.
+- `basis`: what the price rests on or leaves out, shown under it. `covers` and `extra` add a few words to the price itself.
 - `jobs`: how much text one piece of work takes, and which inputs to multiply it by. `why` says where the figure comes from.
 - `need`: the model that an option must be as strong as, in one `domain` of `config/strength.json`.
 - An input without a published source gets a `guess` that says so.

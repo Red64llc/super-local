@@ -447,7 +447,7 @@ def credits(data, dated=False):
 
 
 def against_hosted(columns, published, data, strengths, first):
-    """The reader's own server beside hosted services, at the same number of replies. Returns the rows, and an example."""
+    """A server the reader rents beside hosted services, at the same number of replies. Returns the rows, and an example."""
 
     def row(kind, slug, model, small, runs, cost, shown):
         text = report.UNKNOWN if cost is None else f"${cost:,.0f}"
@@ -567,21 +567,16 @@ def inline(value):
 
 
 def ask(s):
-    """The reader's own sentence, with a field for each number and choice in it."""
+    """The reader's own sentence, with a field for each number in it."""
 
     def field(match):
         key = match[1]
-        if key in s["inputs"]:
-            x = s["inputs"][key]
-            size = max(3, len(f"{x['value']:,}") + 1)
-            return (
-                f'<input id="{key}" name="{key}" value="{x["value"]:,}" inputmode="decimal" autocomplete="off" '
-                f'aria-label="{e(x["label"])}" style="width:{size}ch">'
-            )
-        choice = s["choices"].get(key) or {"label": f"May {s['text']} go to a company that runs the AI?"}
-        options = choice.get("options", {"yes": "may", "no": "may not"})
-        shown = "".join(f'<option value="{e(k)}">{e(text)}</option>' for k, text in options.items())
-        return f'<select id="{key}" name="{key}" aria-label="{e(choice["label"])}">{shown}</select>'
+        x = s["inputs"][key]
+        size = max(3, len(f"{x['value']:,}") + 1)
+        return (
+            f'<input id="{key}" name="{key}" value="{x["value"]:,}" inputmode="decimal" autocomplete="off" '
+            f'aria-label="{e(x["label"])}" style="width:{size}ch">'
+        )
 
     return re.sub(r"\{(\w+)\}", field, e(s["sentence"]))
 
@@ -626,7 +621,9 @@ def first_page(data, columns, url):
         for key, s in data["scenarios"].items()
     )
     count = tested(columns)
-    text = f"Pick a scenario and get one clear answer: a hosted service or your own server, and what it costs. {count}."
+    text = (
+        f"Pick a scenario and get one clear answer: a hosted service or a server you rent, and what it costs. {count}."
+    )
     return fill(
         "index.html",
         meta=meta(title, text, "", url),

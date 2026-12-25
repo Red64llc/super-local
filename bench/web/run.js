@@ -104,10 +104,10 @@
     $("volume").setAttribute("aria-valuetext", `${volume.toLocaleString("en-US")} replies a month`);
     const servers = Math.ceil(volume / data.capacity);
     const rows = [
-      { name: "Your own rented server", note: servers === 1 ? "1 server" : `${servers} servers`, usd: servers * data.monthly, own: true },
+      { name: "A server you rent", note: servers === 1 ? "1 server" : `${servers} servers`, usd: servers * data.monthly, own: true },
       ...data.hosted.map((h) => ({
         name: h.name, usd: h.reply * volume,
-        note: h.from === "never" ? "always cheaper than your own" : `your own is cheaper ${h.from} replies`,
+        note: h.from === "never" ? "always cheaper than renting" : `renting is cheaper ${h.from} replies`,
       })),
     ];
     const most = Math.max(...rows.map((r) => r.usd)), least = Math.min(...rows.map((r) => r.usd));

@@ -15,7 +15,8 @@ $meta
     <p id="why"></p>
     <p id="warn" class="warn" hidden></p>
     <dl id="facts"></dl>
-    <p class="sure">Calculated from prices, our own tests and published studies. Nobody has run this exact job, so take it as a first estimate.</p>
+    <p id="basis"></p>
+    <p class="sure">Calculated from prices, our tests on rented servers and published studies. Nobody has run this exact job, so take it as a first estimate.</p>
   </article>
 </header>
 <main>
@@ -23,7 +24,6 @@ $meta
   <h2>If something else matters more</h2>
   <div class="options" id="others"></div>
   <div id="busy"></div>
-  <div id="range"></div>
 </section>
 <section class="feel">
   <div>
@@ -52,13 +52,13 @@ $meta
       <p class="note">$need_why</p>
       <p><button type="button" id="reset" class="plain-button">Back to our numbers</button></p>
     </form>
-    <h3>The speeds of your own server</h3>
+    <h3>The speeds of a server you rent</h3>
     <div class="scroll"><table><thead><tr><th class="name">Setup</th><th>[[Reads, tokens a second|readspeed]]</th><th>[[Reads again|rereadspeed]]</th><th>[[Writes|writespeed]]</th><th>Where the speed comes from</th></tr></thead><tbody id="speeds"></tbody></table></div>
     <p class="note">We add the three times up. A real server does them partly at once, but it also gets slower with long texts and many tasks, which we have not tested. So the true number of servers can be higher or lower.</p>
   </details>
   <details><summary>Every option, cheapest first</summary>
     <div class="scroll"><table class="versus" id="all"><thead><tr><th class="name">Option</th><th>Cost, $unit</th><th>Strength in $work</th><th>Does it fit?</th></tr></thead><tbody></tbody></table></div>
-    <p class="note">Setups without a test result are missing here, because we don't know how much work they can do. Strength: $credits. Mostly measured with reasoning on, while our own runs have it off or low, so expect less from your own server.</p>
+    <p class="note">Setups without a test result are missing here, because we don't know how much work they can do. Strength: $credits. Mostly measured with reasoning on, while our tests have it off or low, so expect less from a server you rent.</p>
   </details>
   <details><summary>Our sources</summary><ul class="plain">$sources</ul></details>
 </section>

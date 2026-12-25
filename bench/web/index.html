@@ -18,9 +18,9 @@ $meta
   <div>
     <h2>Three questions decide most of it</h2>
     <ol class="how">
-      <li><b>May another company run the AI for you?</b> If your text must stay on servers that only you use, you need your own.</li>
+      <li><b>May an AI company receive your text?</b> If not, rent a server and run the AI on it yourself.</li>
       <li><b>How strong must the model be?</b> Writing software needs a stronger model than summing up a page.</li>
-      <li><b>How busy will it be?</b> Your own server costs the same day and night, so it pays off only when it is busy.</li>
+      <li><b>How busy will it be?</b> A server you rent costs the same day and night, so it pays off only when it is busy.</li>
     </ol>
   </div>
   <div>
@@ -40,11 +40,11 @@ $meta
 <script>
 {
   const data = JSON.parse(document.getElementById("data").textContent);
-  const price = (s, o) => `About $${Plan.money(o.cost)} $${s.period === "month" ? "a month" : `for $${s.unit}`}`;
+  const price = (s, o) => { const { amount, per } = Plan.price(o, s); return `$${amount} $${per}`; };
   for (const card of document.querySelectorAll("[data-scenario]")) {
     const s = data.scenarios[card.dataset.scenario], v = Plan.defaults(s), { pick, own } = Plan.options(data, s, v);
     card.querySelector(".short").textContent = `$${Plan.name(pick)}. $${price(s, pick)}.`;
-    if (own && own !== pick) card.querySelector(".own").textContent = `On your own server: $${price(s, own).toLowerCase()}`;
+    if (own && own !== pick) card.querySelector(".own").textContent = `On a server you rent: $${price(s, own).replace("A", "a")}`;
   }
 }
 </script>
