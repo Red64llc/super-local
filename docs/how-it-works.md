@@ -13,6 +13,18 @@ local stand-ins: Scaleway, the other engines and GPUs, and a machine that delete
 6. **Delete the machine**, also after an error or Ctrl-C, then ask the provider whether anything is left.
 7. **Write the result** and the report to `results/`.
 
+## The layers
+
+The [picture in the README](../README.md#the-layers-of-a-local-llm) shows seven layers.
+
+super-local sets up layers 1 to 5 to benchmark them, and deletes the server afterwards. It can lock down Linux only on a
+virtual machine, because a rented container runs on the provider's own system. The router is added only when a
+configuration asks for it.
+
+To run a stack every day, you also need layers 6 and 7: monitoring, and records that let you audit it for errors,
+compliance and performance. super-local does not include them. The report it writes compares configurations, and is not an
+audit of a running system.
+
 ## Commands
 
 | Command | What it does |
@@ -45,6 +57,13 @@ reply arrives for 45 seconds, it says so. A layer that super-local does not set 
 It needs a window of at least 80 by 23 characters and 256 colors. In a smaller one it leaves out the drawing and keeps the
 numbers. Ctrl+C, or closing the window, deletes the machine.
 
+During the load test, each small person is one simulated user:
+
+<p align="center">
+  <img src="images/bench-go-64-users.png" width="600" alt="The load test with 64 simulated users. On the left, 64 small people send messages to a smiling stack of layers. On the right are the layers that are running, the number of users and finished replies, and the speed of the tests so far. Below are the time, the cost so far and the highest possible cost."><br>
+  <sub>From a rehearsal with stand-ins, so the speeds and costs are not results.</sub>
+</p>
+
 ### The public page
 
 `uv run bench site` turns every file in `results/` into a page you can play with, on your own computer. Nothing is sent.
@@ -66,9 +85,8 @@ A page uses today's prices and settings from `config/`, also for an older result
 
 ## Keys
 
-Copy `.env.example` to `.env` and fill in the provider you use, or set the same names as environment variables. Git ignores
-`.env`. Make a key only for this tool. At Scaleway, use a project of its own, and a key that can only manage Instances,
-Block Storage and Object Storage in it: [a copy of that key is placed on the rented machine](#what-stops-a-surprise-bill).
+Your keys stay on your computer, in a file named `.env` that Git ignores, or in environment variables. Nothing in this
+repository asks you to store a key on GitHub. [How to make a key](setup.md) at Runpod or Scaleway.
 
 ## What stops a surprise bill
 
@@ -153,3 +171,12 @@ image, in `/usr/share/doc/nvidia-driver-cuda/copyright`. The kernel module is bu
 is not made or endorsed by Debian or NVIDIA.
 
 The changed SSH port only means fewer automatic login attempts. The key and the firewall are what protect the machine.
+
+## Built with
+
+[EvalScope](https://github.com/modelscope/evalscope) for the load tests, [vLLM](https://github.com/vllm-project/vllm),
+[llama.cpp](https://github.com/ggml-org/llama.cpp) and [Ollama](https://github.com/ollama/ollama) to serve the models,
+[LiteLLM](https://github.com/BerriAI/litellm) as the router, and [Terraform](https://github.com/hashicorp/terraform) and
+[Ansible](https://github.com/ansible/ansible) with the
+[dev-sec hardening collection](https://github.com/dev-sec/ansible-collection-hardening) to set up the servers. The vLLM
+image builds on [Runpod's](https://github.com/runpod/containers).

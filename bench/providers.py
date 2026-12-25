@@ -206,12 +206,12 @@ def checks(provider, image):
     def programs():
         for program in ("ssh", "ssh-keygen"):
             if not shutil.which(program):
-                raise Refused(f"{program} is not installed, or not on your PATH. See the README.")
+                raise Refused(f"{program} is not installed, or not on your PATH. See docs/setup.md.")
         return "installed"
 
     def terraform():
         if not shutil.which("terraform"):
-            raise Refused("terraform is not installed, or not on your PATH. See the README.")
+            raise Refused("terraform is not installed, or not on your PATH. See docs/setup.md.")
         version, oldest = terraform_version(), ".".join(map(str, TERRAFORM))
         if tuple(int(n) for n in version.split(".")[:2]) < TERRAFORM:
             raise Refused(
