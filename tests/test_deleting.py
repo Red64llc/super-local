@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+import time
 from http.server import BaseHTTPRequestHandler
 from typing import ClassVar
 
@@ -294,3 +295,30 @@ def test_the_terraform_version_is_the_one_the_modules_ask_for():
     asked = {line.split('"')[1] for path in ROOT.glob("terraform/*/main.tf") for line in path.read_text().splitlines()
              if "required_version" in line}  # fmt: skip
     assert asked == {">= " + ".".join(map(str, providers.TERRAFORM))}
+
+
+def run_info(**changes):
+    now = time.time()
+    folder = stack.RUNS / "abcd"
+    folder.mkdir(parents=True)
+    info = {
+        "run": "abcd", "configs": [CONFIG], "provider": "runpod", "name": f"{providers.PREFIX}1-abcd", "started": now - 36000,
+        "asked_at": now - 36000, "deadline": now - 32400, "usd_per_hour": 1.0, "ssh_cidr": None, "key": "k", "image": "i",
+    }  # fmt: skip
+    (folder / "run.json").write_text(json.dumps(info | changes))
+    return stack.Stack("abcd")
+
+
+def test_a_run_that_never_asked_for_a_machine_costs_nothing(runpod, limits):
+    assert run_info(asked_at=None).down() == 0
+
+
+def test_a_machine_that_deleted_itself_is_not_counted_until_today(runpod, limits):
+    assert run_info().down() == pytest.approx(1 + stack.GRACE_S / 3600, abs=0.01)  # not 10 hours
+
+
+def test_a_machine_that_still_runs_is_counted_until_today(runpod, limits):
+    run = run_info()
+    runpod.pods["9"] = run.info["name"]
+    assert run.down() == pytest.approx(10, abs=0.01)
+    assert runpod.pods == {}

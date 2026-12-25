@@ -70,7 +70,8 @@ the tool are estimates from list prices, not the provider's invoice.
 - The first request of each simultaneous user is not judged, because they all arrive at the same moment.
 - The steps with 1 and 2 users send 20 and 40 requests, to save money. Their results are less certain.
 - Reasoning is switched off, or set to low for gpt-oss, which cannot switch it off. With reasoning on, answers start later.
-- Times include the network between you and the machine. The report shows the round trip separately.
+- Times include the network between you and the machine. The report shows that delay next to them, measured with
+  a tiny request.
 
 The report follows [the criteria](criteria.md). It quotes a published quality score for each model, with its source and
 date, because this project does not test quality.

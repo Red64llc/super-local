@@ -102,3 +102,27 @@ def test_router_rows_show_the_difference(results):
     card = rows(report.build().read_text())
     assert card["First token, for one user"] == ["+10 ms (from 200)"]
     assert card["First token, with 16 at once"] == ["not measured"]
+
+
+def test_speed_says_what_misses_the_limit_and_how_much_is_network(results):
+    late = STEP | {"first_answer_s_p50": 2.9, "first_token_s_p50": 2.9, "first_token_s_p95": 3.5}
+    name = "us-l40s-qwen3.8-vllm-8bit"
+    write(results, name, [STEP])
+    path = results / f"{name}-1.json"
+    result = json.loads(path.read_text())
+    result["workloads"]["document"] = [late]
+    path.write_text(json.dumps(result))
+    card = rows(report.build().read_text())
+    assert card["Long document: answer starts"] == ["2.9 s, over our limit of 3 s for 95% of requests"]
+    assert card["Short chat: answer starts"] == ["0.5 s"]
+    assert card["Network delay included in these times, at most"] == ["0.02 s"]
+
+
+def test_total_spent_leaves_out_what_is_only_held_back(results):
+    guard.record("aaaa", 0.9, "x" + guard.RESERVED)
+    guard.record("bbbb", 0.9, "x" + guard.RESERVED)
+    guard.record("bbbb", 0.76, "x, deleted, estimate")
+    text = report.build().read_text()
+    assert "Total spent on tests so far: $0.76 (estimate). Another $0.90 is held back" in text
+    assert "not confirmed as deleted: aaaa." in text
+    assert sum(guard.ledger().values()) == pytest.approx(1.66)  # the spending stop still counts both

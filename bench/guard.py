@@ -5,6 +5,7 @@ import time
 
 from .paths import CONFIG, CONFIGS, RESULTS
 
+RESERVED = ", reserved"  # ends the note of a ledger entry that is a worst case, not a cost
 TEARDOWN_HOURS = 0.5  # allowance for a slow delete
 STORAGE_PER_HOUR = 0.10  # allowance for disk and address, in the machine's currency
 
@@ -52,15 +53,21 @@ def hourly_usd(machine, limits):
     return usd(machine["price_per_hour"] + STORAGE_PER_HOUR, machine["currency"], limits)
 
 
+def entries():
+    """The latest ledger entry of each run, by run id."""
+    path = RESULTS / "ledger.jsonl"
+    lines = path.read_text().splitlines() if path.exists() else []
+    return {entry["run"]: entry for entry in map(json.loads, lines)}
+
+
 def ledger():
     """Latest cost per run id. A run counts at its worst case until its machine is confirmed deleted."""
-    path = RESULTS / "ledger.jsonl"
-    costs = {}
-    if path.exists():
-        for line in path.read_text().splitlines():
-            entry = json.loads(line)
-            costs[entry["run"]] = entry["usd"]
-    return costs
+    return {run: entry["usd"] for run, entry in entries().items()}
+
+
+def reserved():
+    """The part of the ledger that is only a worst case, because no delete was confirmed."""
+    return {run: entry["usd"] for run, entry in entries().items() if entry["note"].endswith(RESERVED)}
 
 
 def record(run, cost, note):
