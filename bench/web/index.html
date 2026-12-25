@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+$meta
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="front">
+  <p class="top"><span>super-local</span> <a href="$repository">Code</a></p>
+  <h1>$title</h1>
+  <p class="story">We rent a GPU server, put an open model on it, send a crowd, and delete the server. Each setup gets the same tests. $count.</p>
+</header>
+<main>
+<div class="cards">$cards</div>
+<section>
+  <h2>Not tested yet</h2>
+  <ul class="waiting">$waiting</ul>
+</section>
+$older
+<section>
+  <h2>How to read this</h2>
+  <p>There is no overall score, because a hospital and a startup weigh cost, speed and control differently. Each report is one run on one machine. We don't test how good a model's answers are. <a href="$repository/blob/main/docs/criteria.md">The criteria in detail</a></p>
+</section>
+</main>
+<footer>© 2026 Red64 · yacin@red64.io</footer>
+</body>
+</html>
