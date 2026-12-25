@@ -7,11 +7,12 @@ import signal
 import subprocess
 import sys
 import time
+import webbrowser
 
 from dotenv import load_dotenv
 from rich.console import Console
 
-from . import game, go, guard, linux, load, providers, report, screen, stock
+from . import game, go, guard, linux, load, providers, publish, report, screen, stock
 from .paths import RESULTS, ROOT
 from .stack import Leftover, NoneFree, Stack, no_interrupts, sweep, unfinished
 
@@ -160,6 +161,7 @@ def save(stack, results, cost):
         )
     if results:
         print(f"Report: {report.build()}")
+        print("To see it as a page: uv run bench site. To share it: uv run bench publish")
 
 
 def cmd_down(args):
@@ -238,6 +240,20 @@ def cmd_report(args):
     print(report.build())
 
 
+def cmd_site(args):
+    first, pages = publish.build(url=args.url)
+    print(first)
+    if not args.no_open:
+        newest = max(
+            pages, key=lambda name: json.loads((report.RESULTS / f"{name}.json").read_text())["started"], default=None
+        )
+        webbrowser.open((pages[newest] if newest else first).as_uri())
+
+
+def cmd_publish(args):
+    publish.publish(Console(highlight=False))
+
+
 def main():
     p = argparse.ArgumentParser(prog="bench", description=__doc__)
     sub = p.add_subparsers(required=True)
@@ -276,6 +292,12 @@ def main():
     c = add("catalog", cmd_catalog, "list a provider's machine types and prices")
     c.add_argument("provider", choices=["scaleway"])
     add("report", cmd_report, "rebuild the comparison report")
+    c = add("site", cmd_site, "make the report pages on this computer and open the newest. Sends nothing")
+    c.add_argument("--no-open", action="store_true", help="only write the files")
+    c.add_argument(
+        "--url", default="", help="the public address, for the preview of shared links. The workflow sets it"
+    )
+    add("publish", cmd_publish, "send new results to GitHub, for the public page. Asks first")
 
     args = p.parse_args()
     load_dotenv(ROOT / ".env")
