@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer
 import pytest
 
 from bench import __main__ as cli
-from bench import guard, providers, report, stack
+from bench import guard, linux, providers, report, stack
 from tests import mock_server
 
 LIMITS = {"max_run_cost_usd": 5, "max_total_cost_usd": 8, "eur_to_usd": 1.1, "max_hours": 2}
@@ -13,7 +13,7 @@ LIMITS = {"max_run_cost_usd": 5, "max_total_cost_usd": 8, "eur_to_usd": 1.1, "ma
 @pytest.fixture(autouse=True)
 def results(tmp_path, monkeypatch):
     """Keep every test away from the real results and spending record."""
-    for module in (stack, cli):
+    for module in (stack, cli, linux):
         monkeypatch.setattr(module, "RUNS", tmp_path / "runs")
     for module in (guard, report, cli):
         monkeypatch.setattr(module, "RESULTS", tmp_path / "results")

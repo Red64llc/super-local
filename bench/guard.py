@@ -93,7 +93,7 @@ def plan(configs, hours, limits=None):
         raise Refused(f"{hours} hours is above max_hours ({limits['max_hours']}).")
     if len({(c["machine_name"], c["engine"]) for c in configs}) > 1:
         raise Refused("Configurations can share one rental only if they have the same machine and the same engine.")
-    missing = [k for k in ("type", "location", "image") if k in machine and machine[k] is None]
+    missing = [k for k in ("type", "location") if k in machine and machine[k] is None]
     if missing:
         raise Refused(
             f"config/machines.json has no {' or '.join(missing)} for this machine. "
@@ -111,5 +111,5 @@ def plan(configs, hours, limits=None):
 
 
 def disk_gb(configs):
-    """Room for the system, the engine and every model. The first two get 80 GB, and Scaleway's GPU image needs 125 in all."""
-    return max(125, 80 + sum(c["model"]["disk_gb"] for c in configs))
+    """Room for every model, plus 80 GB for the system and the engine."""
+    return 80 + sum(c["model"]["disk_gb"] for c in configs)

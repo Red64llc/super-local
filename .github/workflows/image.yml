@@ -1,10 +1,10 @@
 # Builds the serving images and stores them in GitHub's container registry. Needs no provider keys.
 # Each engine's own image is copied from registry to registry with our layer on top: unpacked, vLLM does not fit on this machine.
-name: Build the images
+name: Build the engine images
 on:
   workflow_dispatch:
   push:
-    paths: [image/**, config/engines.json, .github/workflows/image.yml]
+    paths: [image/Dockerfile, image/router/**, config/engines.json, .github/workflows/image.yml]
 permissions:
   contents: read
 concurrency: image

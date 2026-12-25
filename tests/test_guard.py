@@ -73,11 +73,10 @@ def test_unknown_names_are_refused():
 def test_every_configuration_fits_its_machine_and_the_limits(name):
     config = guard.configuration(name)
     guard.pick("engines", config["engine"])
-    config["machine"].pop("image", None)  # Scaleway's image name needs an account to look up
     assert guard.plan([config], 1) <= guard.load("limits")["max_run_cost_usd"]
 
 
 def test_disk_grows_with_every_model():
-    assert guard.disk_gb([config()]) == 125
+    assert guard.disk_gb([config()]) == 100
     assert guard.disk_gb([config(model={"disk_gb": 120})]) == 200
     assert guard.disk_gb([config(model={"disk_gb": 40}), config(model={"disk_gb": 40})]) == 160

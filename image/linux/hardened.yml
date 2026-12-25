@@ -1,0 +1,208 @@
+# Turns Debian's cloud image into a hardened GPU server. Runs once, when GitHub builds the image.
+- name: Build the hardened image
+  hosts: all
+  become: true
+  gather_facts: false # not before it answers
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+    nvidia_driver: 595.112.13 # CUDA 13.2, which our vLLM needs, asks for 595.71 or newer
+    container_toolkit: 1.20.3-1
+    os_auditd_enabled: true
+    os_user_pw_ageing: false # nobody has a password, and an expired account would lock the key out too
+    os_filesystem_whitelist: [vfat] # the boot partition
+    sysctl_overwrite:
+      net.ipv4.ip_forward: 1 # Docker
+    ssh_server_ports: ["2222"]
+    ssh_permit_root_login: without-password # with a key only
+    ssh_allow_tcp_forwarding: local # the model server listens on the machine itself and is reached through SSH
+    ssh_max_auth_retries: 3
+    sftp_enabled: false
+    ssh_client_hardening: false
+  pre_tasks:
+    - name: Wait for the machine to start
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+    - name: Read what kind of system it is
+      ansible.builtin.setup:
+
+    - name: Wait for the first boot to finish
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: Install every update
+      ansible.builtin.apt:
+        upgrade: dist
+        update_cache: true
+        lock_timeout: 300
+
+    - name: Install the firewall, automatic security updates, system logs and Docker
+      ansible.builtin.apt:
+        name: [ufw, unattended-upgrades, rsyslog, docker.io, docker-cli, curl, ca-certificates]
+        install_recommends: false
+
+    # The driver's module must be built for the kernel that the image will start with.
+    - name: Start the newest kernel
+      ansible.builtin.reboot:
+
+    - name: Trust NVIDIA's package key
+      ansible.builtin.get_url:
+        url: https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64/8793F200.pub
+        dest: /etc/apt/keyrings/nvidia.asc
+        mode: "0644"
+
+    - name: Add NVIDIA's packages
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/nvidia.list
+        mode: "0644"
+        content: |
+          deb [signed-by=/etc/apt/keyrings/nvidia.asc] https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64/ /
+
+    - name: Stay on one version of the driver
+      ansible.builtin.apt:
+        name: nvidia-driver-pinning-{{ nvidia_driver }}
+        update_cache: true
+
+    - name: Install the GPU driver, without anything for screens, and let containers use the GPU
+      ansible.builtin.apt:
+        name:
+          - linux-headers-amd64
+          - nvidia-driver-cuda
+          - nvidia-kernel-open-dkms
+          - nvidia-container-toolkit={{ container_toolkit }}
+          - nvidia-container-toolkit-base={{ container_toolkit }}
+          - libnvidia-container-tools={{ container_toolkit }}
+          - libnvidia-container1={{ container_toolkit }}
+        install_recommends: false
+
+    # apt never removes the headers of the running kernel by itself, and they keep the compiler. So they are named here.
+    - name: Keep the built module, and remove the compiler and the key that signed it
+      ansible.builtin.shell: |
+        set -eu
+        modules=/lib/modules/$(uname -r)
+        cp -r "$modules/updates/dkms" /root/built
+        apt-mark manual firmware-nvidia-gsp nvidia-kernel-support
+        DEBIAN_FRONTEND=noninteractive apt-get purge -yq --autoremove nvidia-kernel-open-dkms dkms make g++ gcc gcc-14 \
+          binutils libc6-dev perl 'linux-headers-*' 'linux-kbuild-*'
+        rm -rf /var/lib/dkms
+        mkdir -p "$modules/updates"
+        mv /root/built "$modules/updates/nvidia"
+        depmod
+        modinfo nvidia nvidia-uvm > /dev/null
+      changed_when: true
+
+    - name: Tell Docker about it
+      ansible.builtin.command: nvidia-ctk runtime configure --runtime=docker
+      args:
+        creates: /etc/docker/daemon.json
+
+    - name: Remove what a server for one job does not need
+      ansible.builtin.apt:
+        name:
+          # network tools: they help an intruder more than us (cloud-init needs netcat, so that one stays)
+          - avahi-daemon
+          - bind9-host
+          - ftp
+          - rsync
+          - screen
+          - socat
+          - ssh-import-id
+          - tcpdump
+          - telnet
+          - traceroute
+          - wget
+          # comforts for people who work on the machine
+          - apt-listchanges
+          - bash-completion
+          - groff-base
+          - man-db
+          - manpages
+          - reportbug
+          - vim
+          - vim-common
+          - vim-tiny
+          # tools for making disk images. cloud-init enlarges the disk itself
+          - cloud-image-utils
+          - cloud-initramfs-growroot
+          - cloud-utils
+          - genisoimage
+          - qemu-utils
+        state: absent
+        purge: true
+        autoremove: true
+
+  roles:
+    - devsec.hardening.os_hardening
+    - devsec.hardening.ssh_hardening
+
+  tasks:
+    - name: Install security updates only, and leave out what would break the GPU without a restart
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/60-super-local
+        mode: "0644"
+        content: |
+          #clear Unattended-Upgrade::Origins-Pattern;
+          Unattended-Upgrade::Origins-Pattern {
+            "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+          };
+          Unattended-Upgrade::Package-Blacklist {
+            "nvidia";
+            "libnvidia";
+            "linux-";
+            "docker";
+            "containerd";
+          };
+          Unattended-Upgrade::Automatic-Reboot "false";
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+
+    - name: Create the folder for name lookup settings
+      ansible.builtin.file:
+        path: /etc/systemd/resolved.conf.d
+        state: directory
+        mode: "0755"
+
+    - name: Do not answer name lookups from the network
+      ansible.builtin.copy:
+        dest: /etc/systemd/resolved.conf.d/60-super-local.conf
+        mode: "0644"
+        content: |
+          [Resolve]
+          LLMNR=no
+          MulticastDNS=no
+
+    # Scaleway's instructions for its L40S machines
+    - name: Let the kernel find the memory of large GPUs
+      ansible.builtin.copy:
+        dest: /etc/default/grub.d/90-gpu.cfg
+        mode: "0644"
+        content: GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX pci=realloc"
+
+    - name: Apply the boot settings
+      ansible.builtin.command: update-grub
+      changed_when: true
+
+    - name: Block all incoming traffic except SSH
+      ansible.builtin.command: "{{ item }}"
+      changed_when: true
+      loop:
+        - ufw default deny incoming
+        - ufw allow 2222/tcp
+        - ufw --force enable
+
+    - name: Restart what the roles changed, while SSH still has its keys
+      ansible.builtin.meta: flush_handlers
+
+    # Then it switches itself off. The machine cannot be reached again with the key that built it.
+    - name: Remove everything that belongs to this one machine
+      ansible.builtin.shell: |
+        set -eu
+        passwd --lock root
+        apt-get clean
+        rm -rf /var/lib/apt/lists/* /root/.ansible /home/*/.ansible /etc/ssh/ssh_host_*
+        rm -f /etc/netplan/50-cloud-init.yaml /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys
+        cloud-init clean --logs --seed --machine-id
+        fstrim --all
+        systemd-run --on-active=5 systemctl poweroff
+      changed_when: true
