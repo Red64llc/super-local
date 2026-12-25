@@ -16,6 +16,7 @@
 
 | Command | What it does |
 |---|---|
+| `uv run bench go` | Updates, checks, asks, and only then does the same as `run`, with a live picture. `NAME`, `--hours` and `--no-update` are optional |
 | `uv run bench plan NAME` | Free. Shows the worst-case cost |
 | `uv run bench run NAME` | **Paid.** Rents, tests, deletes. The time limit is one hour; change it with `--hours 1.5` |
 | `uv run bench check` | Free. Asks your providers whether anything is still running |
@@ -30,6 +31,15 @@ Several configurations can share one rental if they use the same machine and eng
 ```sh
 uv run bench run us-l40s-qwen3.8-llamacpp-8bit us-l40s-qwen3.8-llamacpp-4bit --hours 1.5
 ```
+
+### The picture of `bench go`
+
+A layer lands when that part of the stack has really started. The crowd is as large as the number of simulated users, and
+the finished replies, speeds and time are the real ones. The cost is an estimate. Speech bubbles are decoration. If no
+reply arrives for 45 seconds, it says so. A layer that super-local does not set up, such as Linux on Runpod, stays dark.
+
+It needs a window of at least 80 by 23 characters and 256 colors. In a smaller one it leaves out the drawing and keeps the
+numbers. Ctrl+C, or closing the window, deletes the machine.
 
 ## Keys
 

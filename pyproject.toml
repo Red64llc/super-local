@@ -9,6 +9,7 @@ dependencies = [
     "certifi",
     "evalscope[perf]~=1.16.0",
     "python-dotenv>=1.0",
+    "rich>=14",
 ]
 
 [project.scripts]
