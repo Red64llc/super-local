@@ -14,7 +14,7 @@ from string import Template
 
 from rich.prompt import Confirm
 
-from . import go, guard, load, report
+from . import go, guard, load, report, strength
 from .game import COLORS, SHIRTS, SKIN
 from .paths import ROOT
 
@@ -336,6 +336,19 @@ def quality(c, published):
     )
 
 
+def strengths(c):
+    """The public scores of this model, for its own page."""
+    data, shown = guard.load("strength"), []
+    for key, s in strength.of(data, c.model["name"]).items():
+        shown.append([data["domains"][key]["name"], s["text"], s["note"]])
+    if all(not note for _, _, note in shown):
+        return "<p>Neither of the two sources we may quote has a score for this model yet.</p>"
+    return (
+        table(["Strength in", "Score", ""], shown)
+        + f'<p class="note">Scores: {credits(data, dated=True)}. The shares of votes are our estimate from those scores.</p>'
+    )
+
+
 # ---- the pages ----
 
 
@@ -378,6 +391,7 @@ def run_page(c, slug, published, url):
         recovery=f"{(c.result['machine_ready_s'] + c.result['model_start_s']) / 60:.0f}",
         network=f"up to {trip / 1000:.2f} s" if trip else "an unmeasured amount",
         quality=quality(c, published),
+        strengths=strengths(c),
         cost="an unknown amount" if c.result["run_cost_usd"] is None else f"about ${c.result['run_cost_usd']:.2f}",
         file=e(slug),
         name=e(c.name),
@@ -405,8 +419,52 @@ def card(c, slug):
     )
 
 
-def side_by_side(columns):
+def strength_cells(shown):
+    """Strength and cost for strength in one domain. The page's script swaps them when the reader picks another domain."""
+    cells = []
+    for value, text, note in ((shown["score"], shown["text"], shown["note"]), (shown["worth"], shown["price"], "")):
+        cells.append(
+            f'<td data-value="{"" if value is None else value}"><span>{e(text)}</span><small>{e(note)}</small></td>'
+        )
+    return "".join(cells)
+
+
+def credits(data, dated=False):
+    """The credit that both licenses ask for, with the days of the scores."""
+    out = []
+    for key, source in data["sources"].items():
+        days = {
+            s["date"]
+            for d, scores in data["scores"].items()
+            if data["domains"][d]["source"] == key
+            for s in scores.values()
+        }
+        when = f", scores of {e(' and '.join(sorted(days)))}" if dated else ""
+        out.append(
+            f'<a href="{e(source["url"])}">{e(source["name"])}</a> '
+            f'(<a href="{e(source["license_url"])}">{e(source["license"])}</a>{when})'
+        )
+    return " and ".join(out)
+
+
+def hosted(published, data, first):
+    """Hosted services at the same number of replies, so that a reader sees the trade-off with what they use today."""
+    rows, setups = [], {}
+    for i, p in enumerate(published["prices"]):
+        cost = report.hosted_reply(p) * data["replies"]
+        shown = setups[f"hosted-{i}"] = strength.of(data, p.get("same_as", p["model"]), cost)
+        rows.append(
+            f'<tr data-hosted="hosted-{i}"><th class="name">{e(p["model"])}</th><td><span>${cost:,.0f}</span></td>'
+            f"{strength_cells(shown[first])}</tr>"
+        )
+    return "".join(rows), setups
+
+
+def side_by_side(columns, published):
     """One row per setup. The page's script (compare.js) filters and sorts the rows, and ticks the best of those shown."""
+    data = guard.load("strength")
+    first = next(iter(data["domains"]))
+    strengths = {slug: strength.of(data, c.model["name"], c.bill(data["replies"])) for c, slug in columns}
 
     def speed(workload, field):
         return lambda c: c.speed(workload, field)
@@ -432,9 +490,15 @@ def side_by_side(columns):
         ("reply", "Whole reply, short question", "median", speed("chat", "latency_s_p50"), report.seconds, "min"),
         ("month", "A month, nonstop", "month", lambda c: c.monthly, "${:,.0f}".format, "min"),
     ]
+    # Not every model has a score, and that must not hide which of the others is best. Strength itself gets no tick, because
+    # models that are close are equal within the margin of error.
+    scored = [("strength", "Strength", "max"), ("worth", "Cost for strength", "min")]
     head = "".join(
         f'<th data-key="{key}" data-best="{best}" data-label="{e(label)}">{explain(label, word)}</th>'
         for key, label, word, _, _, best in numbers
+    ) + "".join(
+        f'<th data-key="{key}" data-best="{best}" data-label="{label}" data-gaps="yes">{explain(label, key)}</th>'
+        for key, label, best in scored
     )
     body = []
     for c, slug in columns:
@@ -446,7 +510,7 @@ def side_by_side(columns):
         body.append(
             f'<tr data-setup="{e(slug)}"><th class="name"><a href="{e(slug)}/index.html">{e(c.model["name"])}, {e(precision(c))}</a>'
             f"<small>{e(engine)} on {e(gpu(c))}, {e(c.result['location'] or 'place unknown')}"
-            f"</small></th>{''.join(cells)}</tr>"
+            f"</small></th>{''.join(cells)}{strength_cells(strengths[slug][first])}</tr>"
         )
     # What the filters can narrow by. Cost and chats are filtered on the numbers in the table.
     setups = {
@@ -458,12 +522,28 @@ def side_by_side(columns):
         }
         for c, slug in columns
     }
+    services, more = hosted(published, data, first)
     known = words()
-    data = {"setups": setups, "words": {w: known[w] for w in ("sovereign", "maker", "crowd", "month")}}
-    return fill("compare.html", head=head, body="".join(body), data=json.dumps(data).replace("<", "\\u003c"))
+    page = {
+        "setups": setups,
+        "strengths": strengths | more,
+        "domains": [[key, d["name"]] for key, d in data["domains"].items()],
+        "levels": strength.levels(data),
+        "words": {w: known[w] for w in ("sovereign", "maker", "crowd", "month", "strength", "least")},
+    }
+    return fill(
+        "compare.html",
+        head=head,
+        body="".join(body),
+        hosted=services,
+        replies=f"{data['replies']:,}",
+        domain=e(data["domains"][first]["name"]),
+        credits=credits(data, dated=True),
+        data=json.dumps(page).replace("<", "\\u003c"),
+    )
 
 
-def first_page(columns, older, url):
+def first_page(columns, older, published, url):
     tested = {c.name for c, _ in columns}
     waiting = [guard.configuration(p.stem) for p in sorted(guard.CONFIGS.glob("*.json")) if p.stem not in tested]
     count = f"{len(tested)} of {len(tested) + len(waiting)} setups tested so far"
@@ -477,7 +557,7 @@ def first_page(columns, older, url):
         title=e(title),
         count=e(count),
         cards="".join(card(c, slug) for c, slug in columns) or "<p>Nothing has been tested yet.</p>",
-        versus=side_by_side(columns) if len(columns) > 1 else "",
+        versus=side_by_side(columns, published) if len(columns) > 1 else "",
         waiting="".join(
             f"<li><b>{e(w['model']['name'])}, {e(w['model']['precision'].split(' (')[0])}</b>"
             f"{e(ENGINES.get(w['engine'], w['engine']))} on {e(w['machine']['gpu'])} "
@@ -511,7 +591,7 @@ def build(folder=None, url=""):
         shutil.copy(path, folder / path.stem / "result.json")
         (shown if newest[result["config"]] is result else older).append((c, path.stem))
     first = folder / "index.html"
-    first.write_text(first_page(shown, older, url), encoding="utf-8")
+    first.write_text(first_page(shown, older, published, url), encoding="utf-8")
     return first, pages
 
 

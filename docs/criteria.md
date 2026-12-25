@@ -85,3 +85,16 @@ where each test really ran, and answers from that.
 ## Model quality is not tested
 
 This project does not test whether a model is good enough for your work. Try it on your own tasks first.
+
+The public page shows how strong others found a model, so that you can weigh it against cost and speed:
+
+- **At least as strong as:** pick a domain and a model you know. Setups whose model is clearly weaker are hidden. A model
+  stays when its margin of error reaches the level, or when nobody has scored it yet.
+- **Cost for strength:** dollars a month for 100,000 replies, divided by how many of 100 votes the model would win against
+  Claude Opus 5.6. The share of votes follows from the gap between two Arena scores: 1 ÷ (1 + 10^(gap ÷ 400)).
+
+We don't divide by a raw score, because its zero is arbitrary: moving it would change which model wins. Agents and general
+ability therefore have no cost for strength. The number favors cheap and weak models, so set the least strength first.
+
+The scores are for the full model, mostly with reasoning on. Our runs switch reasoning off or keep it low, and often use a
+4-bit or 8-bit file. How much weaker that makes a model is unknown, so expect less than its score.

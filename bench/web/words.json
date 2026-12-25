@@ -16,6 +16,9 @@
   "maker": "The country of the company or lab that made the model. It says nothing about where your data goes: that depends on the server.",
   "complexity": "What your team looks after. Level 1: only an account and a key. 2: the model and its server software. 3: also the operating system. 4: also the hardware. 5: several machines working together.",
   "recovery": "If the server is lost: the time to rent a new one, download the model and answer again.",
+  "strength": "A public score that others measured, not us. Chat, web apps and French come from people who compare two answers without knowing which model wrote them. Agents and general ability are scales with no fixed zero, so a score twice as high does not mean twice as good.",
+  "least": "Pick a model you know. Setups whose model is clearly weaker are hidden. A model stays when its margin of error reaches the level, and when it has no score yet.",
+  "worth": "Dollars a month for 100,000 replies, divided by how many of 100 votes the model would win against Claude Opus 5.6. Lower is better. Cheap and weak models do well here, so set the least strength you need first.",
   "GPQA Diamond": "A public exam with hard multiple-choice questions in biology, physics and chemistry. The score is the percentage answered correctly.",
 
   "GPU server": "The computer with the graphics card (GPU) that does the work. The card's memory decides which models fit.",

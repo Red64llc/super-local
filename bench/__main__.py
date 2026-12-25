@@ -12,7 +12,7 @@ import webbrowser
 from dotenv import load_dotenv
 from rich.console import Console
 
-from . import game, go, guard, linux, load, providers, publish, report, screen, stock
+from . import game, go, guard, linux, load, providers, publish, report, screen, stock, strength
 from .paths import RESULTS, ROOT
 from .stack import Leftover, NoneFree, Stack, no_interrupts, sweep, unfinished
 
@@ -240,6 +240,12 @@ def cmd_report(args):
     print(report.build())
 
 
+def cmd_scores(args):
+    changes = strength.refresh(time.strftime("%Y-%m-%d"))
+    print("\n".join(changes) or "No score changed.")
+    print("Saved in config/strength.json. Look at the changes with git diff before you publish them.")
+
+
 def cmd_site(args):
     first, pages = publish.build(url=args.url)
     print(first)
@@ -290,6 +296,7 @@ def main():
     c = add("catalog", cmd_catalog, "list a provider's machine types and prices")
     c.add_argument("provider", choices=["scaleway"])
     add("report", cmd_report, "rebuild the comparison report")
+    add("scores", cmd_scores, "download the public strength scores again, into config/strength.json")
     c = add("site", cmd_site, "make the report pages on this computer and open them. Sends nothing")
     c.add_argument("--no-open", action="store_true", help="only write the files")
     c.add_argument(
