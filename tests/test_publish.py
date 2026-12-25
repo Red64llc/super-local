@@ -23,6 +23,10 @@ def page(slug=f"{NAME}-1", **options):
     return publish.build(**options)[1][slug].read_text()
 
 
+def comparison():
+    return (publish.build()[0].parent / "compare" / "index.html").read_text()
+
+
 def numbers(text):
     return json.loads(re.search(r'id="data">(.*?)</script>', text, re.DOTALL)[1])
 
@@ -71,10 +75,10 @@ def test_every_configuration_has_a_page(results, site, name):
     assert "$" + "{" not in page(f"{name}-1")
 
 
-def test_first_page_shows_the_newest_and_links_the_rest(results, site):
+def test_comparison_shows_the_newest_and_links_the_rest(results, site):
     write(results, NAME, [STEP], started=1)
     write(results, NAME, [STEP], started=2)
-    text = publish.build()[0].read_text()
+    text = comparison()
     cards, _, earlier = text.partition("Earlier runs")
     assert f"{NAME}-2/index.html" in cards
     assert f"{NAME}-1/index.html" not in cards
@@ -82,8 +86,8 @@ def test_first_page_shows_the_newest_and_links_the_rest(results, site):
     assert f"1 of {len(list(guard.CONFIGS.glob('*.json')))} setups tested so far" in text
 
 
-def test_first_page_without_results(results, site):
-    assert "Nothing has been tested yet" in publish.build()[0].read_text()
+def test_comparison_without_results(results, site):
+    assert "Nothing has been tested yet" in comparison()
 
 
 def test_text_in_a_result_cannot_become_part_of_the_page(results, site):
@@ -134,10 +138,10 @@ def test_versions_are_not_mistaken_for_addresses(results, site):
 
 def test_setups_stand_side_by_side(results, site):
     write(results, NAME, [STEP])
-    assert "Side by side" not in publish.build()[0].read_text()
+    assert "Side by side" not in comparison()
     write(results, "fr-l40s-qwen3.8-vllm-8bit", [STEP | {"first_answer_s_p50": 0.9}], location="fr-par-2")
     write(results, "us-3090-qwen3.8-llamacpp-4bit", [STEP | {"within_limits": 0.0}], location="EU-RO-1")
-    text = publish.build()[0].read_text()
+    text = comparison()
     rows = dict(re.findall(r'<tr data-setup="(.*?)">(.*?)</tr>', text.partition('id="hosted"')[0]))
     assert len(rows) == text.count('<article class="card" data-setup=') == 3
     assert '<td data-value="0.9"><span>0.9 s</span></td>' in rows["fr-l40s-qwen3.8-vllm-8bit-1"]
@@ -150,7 +154,7 @@ def test_setups_stand_side_by_side(results, site):
         f"{NAME}-1": "US",
     }
     assert setups[f"{NAME}-1"]["maker"] == "China"
-    assert 'href="../index.html"' in page()
+    assert 'href="../compare/index.html"' in page()
 
 
 def test_site_command_opens_the_comparison(results, site, bench, monkeypatch):

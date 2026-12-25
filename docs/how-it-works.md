@@ -35,7 +35,7 @@ audit of a running system.
 | `uv run bench check` | Free. Asks your providers whether anything is still running |
 | `uv run bench down` | Deletes what an interrupted run left behind |
 | `uv run bench report` | Rebuilds the report from the saved results |
-| `uv run bench site` | Makes a page for each result, and a first page that compares them, in `site/` on your computer, and opens it |
+| `uv run bench site` | Makes the scenarios, a page that compares every setup, and a page for each result, in `site/` on your computer, and opens it |
 | `uv run bench scores` | Downloads the public strength scores again, into `config/strength.json` |
 | `uv run bench publish` | Sends new results to GitHub, for [the public page](#the-public-page). Asks first |
 | `uv run bench stock` | Free. Asks the providers which configurations can start now, and what is in the way of the others |
@@ -71,8 +71,11 @@ Every number comes from the result, or is calculated from it as in the report. I
 the share of requests over our limits. The text in "Feel the speed" is ours, but its timing is measured.
 The explanations behind each "i" are in `bench/web/words.json`.
 
-With several results, the first page compares them. You can filter and sort, and the address keeps your choices, so a link
-shows others the same view. A filter appears only when the setups differ in it.
+The first page asks what you want to do. Each scenario gives one answer, and its numbers can be changed.
+The scenarios are in [`config/scenarios.json`](../config/scenarios.json): a new one needs no code.
+
+A second page compares every setup. You can filter and sort, and the address keeps your choices, so a link shows others the
+same view. A filter appears only when the setups differ in it.
 
 `uv run bench publish` then commits the new result files, and nothing else, and pushes them to `main`. It shows what it
 will send and asks first. It refuses a file that seems to hold a key, an IP or email address, or a personal folder.

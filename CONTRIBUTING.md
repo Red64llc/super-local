@@ -31,6 +31,18 @@ without access to any provider key.
 2. Add a new machine to `config/machines.json` or a new model to `config/models.json`, with the price or license source.
 3. Run `uv run bench plan NAME`. It is free, and refuses a model that does not fit the GPU.
 
+## Add a scenario
+
+The first page starts from what a company wants to do. Each scenario is an entry in `config/scenarios.json`, without code:
+
+- `sentence`: what the reader wants, with `{name}` for each of the `inputs` and `choices`. `{leave}` asks if another company
+  may run the AI.
+- `jobs`: how much text one piece of work takes, and which inputs to multiply it by. `why` says where the figure comes from.
+- `need`: the model that an option must be as strong as, in one `domain` of `config/strength.json`.
+- An input without a published source gets a `guess` that says so.
+
+See it with `uv run bench site`.
+
 ## Rules for results
 
 1. **Never edit a result.** Send the file the tool wrote, even if a number looks bad. If you think it is wrong, say why.

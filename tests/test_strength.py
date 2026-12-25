@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from bench import guard, publish, strength
-from tests.test_publish import NAME, numbers, site  # noqa: F401
+from bench import guard, strength
+from tests.test_publish import NAME, comparison, numbers, site  # noqa: F401
 from tests.test_report import STEP, write
 
 
@@ -41,7 +41,7 @@ def test_every_score_has_what_a_reader_needs():
 def test_the_page_offers_levels_and_credits_the_sources(results, site):  # noqa: F811
     write(results, NAME, [STEP])
     write(results, "us-3090-qwen4-llamacpp-4bit", [STEP])
-    text = publish.build()[0].read_text()
+    text = comparison()
     found = numbers(text)
     web = [score for _, score in found["levels"]["web"]]
     assert web == sorted(web, reverse=True)

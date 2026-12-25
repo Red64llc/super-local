@@ -140,6 +140,15 @@ class Column:
         )
 
 
+def published(limits):
+    """config/published.json, with the prices of sellers that bill in euros turned into dollars."""
+    data = guard.load("published")
+    for price in data["prices"]:
+        for key in [k for k in price if k.startswith("eur_")]:
+            price["usd_" + key.removeprefix("eur_")] = guard.usd(price[key], "EUR", limits)
+    return data
+
+
 def hosted_reply(price):
     return (STANDARD_INPUT * price["usd_per_million_input"] + STANDARD_OUTPUT * price["usd_per_million_output"]) / 1e6
 
@@ -485,7 +494,8 @@ def spent():
 
 def build():
     results = latest()
-    limits, published = guard.load("limits"), guard.load("published")
+    limits = guard.load("limits")
+    prices = published(limits)
     columns = [Column(r, results, limits) for r in results]
     out = [
         "# Which configuration fits?",
@@ -494,9 +504,7 @@ def build():
         "",
     ]
     if columns:
-        out += (
-            scorecard(columns, published) + models(columns, published) + details(columns) + sources(columns, published)
-        )
+        out += scorecard(columns, prices) + models(columns, prices) + details(columns) + sources(columns, prices)
     else:
         out += ["Nothing has been tested yet.", ""]
     RESULTS.mkdir(exist_ok=True)

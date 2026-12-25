@@ -4,28 +4,49 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 $meta
 <link rel="stylesheet" href="style.css">
+<script>if (location.hash.includes("=")) location.replace("compare/index.html" + location.hash); // links from before the scenarios</script>
 </head>
 <body>
 <header class="front">
   <p class="top"><span>super-local</span> <a href="$repository">Code</a></p>
   <h1>$title</h1>
-  <p class="story">We rent a GPU server, put an open model on it, send a crowd, and delete the server. Each setup gets the same tests. $count.</p>
+  <p class="story">Pick what comes closest. You get one clear answer first, then the reasons, then every number.</p>
+  <div class="scenarios">$scenarios</div>
 </header>
 <main>
-$versus
-<div class="cards">$cards</div>
-<section>
-  <h2>Not tested yet</h2>
-  <ul class="waiting">$waiting</ul>
+<section class="feel">
+  <div>
+    <h2>Three questions decide most of it</h2>
+    <ol class="how">
+      <li><b>May another company run the AI for you?</b> If your text must stay on servers that only you use, you need your own.</li>
+      <li><b>How strong must the model be?</b> Writing software needs a stronger model than summing up a page.</li>
+      <li><b>How busy will it be?</b> Your own server costs the same day and night, so it pays off only when it is busy.</li>
+    </ol>
+  </div>
+  <div>
+    <h2>What we know, and what we don't</h2>
+    <p>We rent servers and measure them ourselves: $count. The answers above are calculated from those tests, public prices and published studies. Nobody has run these exact jobs.</p>
+    <p><a class="go" href="compare/index.html">See every setup we tested</a></p>
+  </div>
 </section>
-$older
 <section>
-  <h2>How to read this</h2>
-  <p>There is no overall score, because a hospital and a startup weigh cost, speed and control differently. Each report is one run on one machine. We don't test how good a model's answers are. <a href="$repository/blob/main/docs/criteria.md">The criteria in detail</a></p>
+  <h2>Is your case missing?</h2>
+  <p><a href="$repository/issues/new/choose">Tell us what you want to do</a>. Each scenario is a few lines in <a href="$repository/blob/main/config/scenarios.json">one file</a>.</p>
 </section>
 </main>
 <footer>© 2026 Red64 · yacin@red64.io</footer>
-<script src="info.js"></script>
-<script src="compare.js"></script>
+<script type="application/json" id="data">$data</script>
+<script src="plan.js"></script>
+<script>
+{
+  const data = JSON.parse(document.getElementById("data").textContent);
+  const price = (s, o) => `About $${Plan.money(o.cost)} $${s.period === "month" ? "a month" : `for $${s.unit}`}`;
+  for (const card of document.querySelectorAll("[data-scenario]")) {
+    const s = data.scenarios[card.dataset.scenario], v = Plan.defaults(s), { pick, own } = Plan.options(data, s, v);
+    card.querySelector(".short").textContent = `$${Plan.name(pick)}. $${price(s, pick)}.`;
+    if (own && own !== pick) card.querySelector(".own").textContent = `On your own server: $${price(s, own).toLowerCase()}`;
+  }
+}
+</script>
 </body>
 </html>

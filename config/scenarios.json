@@ -1,0 +1,171 @@
+{
+  "scenarios": {
+    "migrate-code": {
+      "title": "Rewrite old code in a modern language",
+      "example": "Delphi 5 or COBOL, day and night, until it is done",
+      "sentence": "I want to rewrite {lines} lines of old code within {months} months. The new code must {care}. My code {leave} go to a company that runs the AI for me.",
+      "period": "job",
+      "deadline": "months",
+      "unit": "the whole job",
+      "domain": "agents",
+      "work": "agent work",
+      "need": "Claude Opus 5.6",
+      "need_why": "The published migrations below used the strongest models of their time. We found none done with a small one, so we ask for a strong model unless you change this.",
+      "country": null,
+      "text": "your code",
+      "waits": false,
+      "inputs": {
+        "lines": {"label": "Lines of old code", "value": 500000, "min": 1000, "max": 100000000},
+        "months": {"label": "Months you have", "value": 3, "min": 1, "max": 60}
+      },
+      "choices": {
+        "care": {"label": "How finished the new code must be", "options": {"tested": "pass every old test", "draft": "be only a first draft"}}
+      },
+      "jobs": [
+        {
+          "name": "Rewriting one old line",
+          "times": ["lines"],
+          "by": "care",
+          "tokens": {
+            "tested": {"new": 11018, "again": 134455, "out": 1289},
+            "draft": {"new": 109, "again": 1158, "out": 5.4}
+          },
+          "why": {
+            "tested": "Published totals of the Bun rewrite, divided by its 535,496 old lines: 5.9 billion new tokens, 72 billion read again and 690 million written, with AI reviewers and repairs until all tests passed. It was Zig to Rust, and a large test suite existed.",
+            "draft": "A study that moved 35,970 lines of Visual Basic 6 to C# in one go. It reports 45.8 million tokens and $50.29. The split between new and read again is our calculation from that bill. 70% of the business rules came out the same, and 47% in the hardest parts."
+          }
+        }
+      ],
+      "surprises": [
+        "How well any model knows Delphi 5. We found no published test. COBOL has been studied more.",
+        "How a small model does on a whole migration. We found no published case.",
+        "Whether tests exist for your old code. Without them, nobody can tell if the new code does the same. Writing them can be the larger job, and it is not in the cost."
+      ],
+      "first": [
+        "Pick 10,000 lines that your team knows well, and write tests for what they do.",
+        "Let two models rewrite the same lines: the one we picked, and a cheaper one or your own server.",
+        "Count the tests that pass, the hours your people spend on repairs, and the bill. Then multiply by your total."
+      ],
+      "parts": [
+        ["A coding agent", "The program that hands files to the model, runs the tests and tries again. The model alone does not do this."],
+        ["The old compiler", "To run the old program beside the new one and compare the results."],
+        ["People who review", "For every part that goes live. Plan their time first: it is likely the largest cost."]
+      ],
+      "sources": [
+        ["Bun, from Zig to Rust: tokens, cost, 535,496 old lines, 19 later regressions", "https://infoq.com/news/2026/09/bun-AI-rewrite-zig-rust-4-months"],
+        ["Bun: tokens as reported by its author", "https://simonwillison.net/2026/Jul/8/rewriting-bun-in-rust/"],
+        ["Visual Basic 6 to C#, a case study (2026)", "https://arxiv.org/pdf/2608.28972"],
+        ["COBOL to Python, 382 programs: a fixed order of steps needs up to 3.5 times fewer tokens", "https://arxiv.org/pdf/2605.09894v1"],
+        ["Delphi to C#: what went wrong and right in a three-month rewrite", "https://keyholesoftware.com/legacy-delphi-to-csharp-llm-migration/"]
+      ]
+    },
+    "company-brain": {
+      "title": "Answer questions from all company knowledge",
+      "example": "Website content, Jira and Confluence in one place, and it stays in France",
+      "sentence": "I want {people} people to ask {questions} questions a day about our documents. Everything stays in France. Our text {leave} go to a French company that runs the AI for me.",
+      "period": "month",
+      "unit": "a month",
+      "domain": "french",
+      "work": "chat in French",
+      "need": "Claude Haiku 5.5",
+      "need_why": "The model reads the pages that the search found and sums them up, which is easier than writing software. A mid-sized model is our judgment, not a measurement.",
+      "country": "France",
+      "text": "your documents",
+      "waits": true,
+      "inputs": {
+        "people": {"label": "People", "value": 200, "min": 1, "max": 100000},
+        "questions": {"label": "Questions per person and working day", "value": 10, "min": 1, "max": 200, "guess": "Our guess. We found no published average. OpenAI reports only that heavy users send 6 times more than the median."},
+        "days": {"label": "Working days a month", "value": 22, "min": 1, "max": 31, "more": true},
+        "peak": {"label": "Share of a day's questions in the busiest hour, in %", "value": 20, "min": 5, "max": 100, "more": true, "percent": true, "guess": "Our guess. It decides how many servers you need."}
+      },
+      "choices": {},
+      "peak": {"share": "peak", "days": "days"},
+      "jobs": [
+        {
+          "name": "Answering one question",
+          "times": ["people", "questions", "days"],
+          "tokens": {"new": 8200, "again": 0, "out": 500},
+          "why": "Our assumption: the question comes with about 6,000 words of found pages. We chose the size of our own long-document test, so that its measured speed applies."
+        }
+      ],
+      "surprises": [
+        "How good the answers are on your documents. That depends more on the search than on the model, and we measure neither.",
+        "Whether your data is in France today. Jira and Confluence in Atlassian's cloud may already be elsewhere, and this setup would not change that.",
+        "How our server behaves with many long questions at once. We tested long documents with one person, and nothing at Scaleway yet."
+      ],
+      "first": [
+        "Take one team and one source, such as Confluence.",
+        "Collect 50 real questions, with the page that holds the right answer.",
+        "Count how often the search finds that page. Fix the search before you pay for a larger model.",
+        "Check that nobody can get an answer from a page they may not open."
+      ],
+      "parts": [
+        ["A search program", "It copies your documents, keeps an index, and finds the right pages. Onyx is one that you can run yourself and that connects to Jira. Its maker prefers 8 or more processor cores, 16 GB of memory and a 500 GB disk."],
+        ["Access rights", "People must only get answers from pages they may open. In Onyx, copying the rights from Jira needs its paid edition. Ask for a price: we have none."],
+        ["A model that makes the index", "It turns text into numbers that can be searched. Scaleway asks €0.10 for 1 million tokens, so 100,000 pages of 1,000 tokens cost about €10, once."],
+        ["A server in France for the search", "It needs no graphics card. Its price is not in the cost above."]
+      ],
+      "sources": [
+        ["Onyx: what the server needs", "https://docs.onyx.app/deployment/getting_started/resourcing.md"],
+        ["Onyx: what only the paid edition has", "https://docs.onyx.app/admins/getting_started/enterprise_edition"],
+        ["Onyx: access rights from Jira", "https://docs.onyx.app/admins/connectors/official/jira"],
+        ["Scaleway: prices, also for the index model", "https://www.scaleway.com/en/pricing/model-as-a-service/"],
+        ["OpenAI: use of AI at work, 2025", "https://cdn.openai.com/pdf/7ef17d82-96bf-4dd1-9df2-228f7f377a29/the-state-of-enterprise-ai_2025-report.pdf"]
+      ]
+    },
+    "fix-tickets": {
+      "title": "Sort support tickets and fix the bugs",
+      "example": "A company with 120 engineers: read each ticket, then write the fix",
+      "sentence": "We get {tickets} support tickets a month. About {bugs}% need a change in our software. Our code and tickets {leave} go to a company that runs the AI for me.",
+      "period": "month",
+      "unit": "a month",
+      "domain": "agents",
+      "work": "agent work",
+      "need": "Claude Opus 5.6",
+      "need_why": "A wrong fix costs an engineer's time, and the bill for the model is small. So we ask for a strong model unless you change this.",
+      "country": null,
+      "text": "your code and tickets",
+      "waits": false,
+      "inputs": {
+        "tickets": {"label": "Tickets a month", "value": 1200, "min": 1, "max": 1000000, "guess": "Our guess: 10 for each of 120 engineers. We found no published average. Your ticket system knows the number."},
+        "bugs": {"label": "Tickets that need a change in the software, in %", "value": 30, "min": 0, "max": 100, "percent": true, "guess": "Our guess. We found no published average."}
+      },
+      "choices": {},
+      "jobs": [
+        {
+          "name": "Sorting one ticket",
+          "times": ["tickets"],
+          "tokens": {"new": 2000, "again": 0, "out": 300},
+          "why": "Our assumption: the ticket and a page of instructions, about 1,500 words, and a short answer."
+        },
+        {
+          "name": "Trying to fix one bug",
+          "times": ["tickets", "bugs"],
+          "tokens": {"new": 80000, "again": 1900000, "out": 16000},
+          "why": "A study of coding agents on 500 real bugs: 2 million tokens for each try on average, of which about 95% is read again and 0.8% is written. A leaner agent needed 79% less for the same result."
+        }
+      ],
+      "surprises": [
+        "How many of your bugs an agent can fix. In open-source projects, people accepted 65 of 100 fixes that agents proposed. Yours may differ.",
+        "How a small model on your own server does at this. We did not test it.",
+        "How many bugs can be worked on at once on one server. An agent keeps a long text in memory, and our load test used short ones."
+      ],
+      "first": [
+        "Start with sorting only. Compare it with what your team decided on 200 old tickets.",
+        "Then let the agent propose fixes for 20 closed bugs, and compare them with the real fixes.",
+        "Let an engineer approve every change. Go further only when the numbers say so."
+      ],
+      "parts": [
+        ["A coding agent", "The program that opens the code, runs the tests and proposes the change."],
+        ["A closed room for the agent", "Customers write the tickets, so a ticket can hold hidden instructions. Researchers showed that this can steal keys. Run the agent without passwords and without free internet access."],
+        ["A person who approves", "No fix should reach customers without one."],
+        ["Care with personal data", "Tickets often hold names and addresses. Remove what the model does not need."]
+      ],
+      "sources": [
+        ["How AI agents spend your money: tokens for each bug (2026)", "https://arxiv.org/pdf/2604.22750"],
+        ["8,106 fixes proposed by agents: 65% accepted (2026)", "https://arxiv.org/pdf/2602.00164"],
+        ["How a ticket can steal keys, Cloud Security Alliance (2026)", "https://labs.cloudsecurityalliance.org/research/csa-research-note-ai-coding-agent-ci-prompt-injection-202608/"]
+      ]
+    }
+  }
+}
