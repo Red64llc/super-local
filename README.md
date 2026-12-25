@@ -31,12 +31,16 @@ It does **not** test how good a model's answers are. Try the model on your own t
 
 <picture>
   <source media="(min-width: 768px)" srcset="docs/images/layers.svg">
-  <img src="docs/images/layers-phone.svg" alt="The seven layers of a local LLM, from bottom to top: 1. GPU server, 2. secure Linux image, 3. software stack, 4. open model, 5. router (optional), 6. monitoring and observability (you add this), 7. reporting.">
+  <img src="docs/images/layers-phone.svg" alt="The seven layers of a local LLM, from bottom to top: 1. GPU server, 2. secure Linux image, 3. software stack, 4. open model, 5. router (optional), 6. monitoring and observability (you add this), 7. reporting and audit (you add this).">
 </picture>
 
-super-local sets up layers 1 to 5 for a test, and deletes the server afterwards. It is not a production setup. It can lock
-down Linux only on a virtual machine, because a rented container runs on the provider's own system. The router is added
-only when a configuration asks for it.
+super-local sets up layers 1 to 5 to benchmark them, and deletes the server afterwards. It can lock down Linux only on a
+virtual machine, because a rented container runs on the provider's own system. The router is added only when a
+configuration asks for it.
+
+To run a stack every day, you also need layers 6 and 7: monitoring, and records that let you audit it for errors,
+compliance and performance. super-local does not include them. The report it writes compares configurations, and is not an
+audit of a running system.
 
 ## What is compared
 
