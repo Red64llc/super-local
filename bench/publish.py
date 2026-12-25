@@ -397,7 +397,7 @@ def card(c, slug):
     ]
     people = "<i></i>" * (best["users"] if best else 0)
     return (
-        f'<article class="card"><h2><a href="{e(slug)}/index.html">{e(name(c))}</a></h2>'
+        f'<article class="card" data-setup="{e(slug)}"><h2><a href="{e(slug)}/index.html">{e(name(c))}</a></h2>'
         f"<p>{e(ENGINES.get(c.config['engine'], c.config['engine']))}, {e(precision(c))}, "
         f"{e(c.provider['company'])}</p><div class='people' aria-hidden='true'>{people}</div>"
         f"<dl>{''.join(f'<div><dt>{explain(k, word)}</dt><dd>{e(v)}</dd></div>' for k, word, v in figures)}</dl>"
@@ -406,40 +406,61 @@ def card(c, slug):
 
 
 def side_by_side(columns):
-    """One column per setup. A tick marks the best measured or calculated value, where they differ as shown."""
+    """One row per setup. The page's script (compare.js) filters and sorts the rows, and ticks the best of those shown."""
 
     def speed(workload, field):
         return lambda c: c.speed(workload, field)
 
-    dollars = "${:,.0f}".format
-    facts = [
-        ("Model", lambda c: f"{c.model['name']}, {precision(c)}"),
-        ("Engine", lambda c: ENGINES.get(c.config["engine"], c.config["engine"])),
-        ("GPU server", gpu),
-        ("Servers are in", lambda c: c.result["location"] or "unknown"),
-        ("Provider", lambda c: c.provider["company"]),
+    numbers = [  # key, label, the word that explains it, value, how to show it, which one is best. Add a measure here
+        (
+            "chats",
+            "Chats at once",
+            "crowd",
+            lambda c: c.best["users"] if c.best else 0 if c.steps else None,
+            None,
+            "max",
+        ),
+        ("short", "First word, short question", "first", speed("chat", "first_answer_s_p50"), report.seconds, "min"),
+        (
+            "document",
+            "First word, new long document",
+            "first",
+            speed("document", "first_answer_s_p50"),
+            report.seconds,
+            "min",
+        ),
+        ("reply", "Whole reply, short question", "median", speed("chat", "latency_s_p50"), report.seconds, "min"),
+        ("month", "A month, nonstop", "month", lambda c: c.monthly, "${:,.0f}".format, "min"),
     ]
-    numbers = [  # label, the word that explains it, value, how to show it, which one is best
-        ("Chats at once", "crowd", lambda c: c.best["users"] if c.best else 0 if c.steps else None, str, max),
-        ("First word, short question", "first", speed("chat", "first_answer_s_p50"), report.seconds, min),
-        ("First word, new long document", "first", speed("document", "first_answer_s_p50"), report.seconds, min),
-        ("Whole reply, short question", "median", speed("chat", "latency_s_p50"), report.seconds, min),
-        ("A month, nonstop", "month", lambda c: c.monthly, dollars, min),
-    ]
-    rows = [(explain(label), [e(text(c)) for c, _ in columns]) for label, text in facts]
-    for label, word, value, show, choose in numbers:
-        values = [value(c) for c, _ in columns]
-        texts = [report.UNKNOWN if v is None else show(v) for v in values]
-        best = show(choose(values)) if None not in values and len(set(texts)) > 1 else None
-        rows.append((explain(label, word), [t + (' <b class="good">✓ best</b>' if t == best else "") for t in texts]))
-    head = "".join(f'<th><a href="{e(slug)}/index.html">{e(c.name)}</a></th>' for c, slug in columns)
-    body = "".join(f"<tr><th>{label}</th>{''.join(f'<td>{cell}</td>' for cell in cells)}</tr>" for label, cells in rows)
-    return (
-        '<section><h2>Side by side</h2><div class="scroll"><table class="versus">'
-        f"<thead><tr><td></td>{head}</tr></thead><tbody>{body}</tbody></table></div>"
-        '<p class="note">Each setup is one run, so a small difference can be chance. We don\'t test how good the answers '
-        "are, and a less exact model file can cost some quality.</p></section>"
+    head = "".join(
+        f'<th data-key="{key}" data-best="{best}" data-label="{e(label)}">{explain(label, word)}</th>'
+        for key, label, word, _, _, best in numbers
     )
+    body = []
+    for c, slug in columns:
+        cells, engine = [], ENGINES.get(c.config["engine"], c.config["engine"])
+        for key, _, _, value, show, _ in numbers:
+            v = value(c)
+            text = c.load().partition(":")[0] if key == "chats" else report.UNKNOWN if v is None else show(v)
+            cells.append(f'<td data-value="{"" if v is None else v}"><span>{e(text)}</span></td>')
+        body.append(
+            f'<tr data-setup="{e(slug)}"><th class="name"><a href="{e(slug)}/index.html">{e(c.model["name"])}, {e(precision(c))}</a>'
+            f"<small>{e(engine)} on {e(gpu(c))}, {e(c.result['location'] or 'place unknown')}"
+            f"</small></th>{''.join(cells)}</tr>"
+        )
+    # What the filters can narrow by. Cost and chats are filtered on the numbers in the table.
+    setups = {
+        slug: {
+            "region": c.provider["region"].removeprefix("the ") if c.provider["region"] == c.servers_in() else None,
+            "maker": c.model["maker"].rpartition(", ")[2],
+            "model": c.model["name"],
+            "gpu": c.machine["gpu"],
+        }
+        for c, slug in columns
+    }
+    known = words()
+    data = {"setups": setups, "words": {w: known[w] for w in ("sovereign", "maker", "crowd", "month")}}
+    return fill("compare.html", head=head, body="".join(body), data=json.dumps(data).replace("<", "\\u003c"))
 
 
 def first_page(columns, older, url):
@@ -479,7 +500,7 @@ def build(folder=None, url=""):
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
-    for name_ in ("style.css", "run.js", "info.js"):
+    for name_ in ("style.css", "run.js", "info.js", "compare.js"):
         shutil.copy(WEB / name_, folder / name_)
     shown, older, pages = [], [], {}
     for path, result in zip(paths, results, strict=True):

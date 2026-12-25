@@ -1,0 +1,9 @@
+{
+  "purpose": "European from end to end: the model, the provider and the servers",
+  "machine": "scaleway-l40s",
+  "model": "ministral-3-14b-fp8",
+  "engine": "vllm",
+  "args": [
+    "--max-model-len=32768"
+  ]
+}

@@ -86,7 +86,17 @@ details{margin:20px 0}summary{cursor:pointer;font-weight:700;min-height:44px;pad
 table{border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:7px 18px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}th{min-width:84px;color:var(--soft)}
 
-.versus{font-size:16px}.versus th{font-weight:600}.versus thead th{overflow-wrap:anywhere;min-width:170px}.versus td{min-width:150px}
+.compare{padding-bottom:10px}
+.filters{margin:0 0 18px}.filters summary{margin:0}
+.filters form{display:flex;flex-wrap:wrap;gap:18px 40px;padding:10px 0 16px}
+.filters fieldset{margin:0;align-content:start}.filters legend,.filters .pick>span{font-size:15px;margin-bottom:6px;font-weight:700}
+.filters fieldset label span{min-width:44px;height:44px;font-size:16px}
+.filters .pick{display:grid;align-content:start}.filters select{height:44px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px}
+.after{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:14px}.after p{margin:0}
+.after button{min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:10px;background:none;color:var(--ink);cursor:pointer}.after button:hover{border-color:var(--linux)}
+.versus{font-size:16px;width:100%}.versus th{font-weight:600}.versus thead th{min-width:130px}.versus td span{white-space:nowrap;margin-right:8px}
+.versus td b{white-space:nowrap;font-size:14.5px}.versus .name{min-width:230px;color:var(--ink)}.versus .name small{font-weight:400}
+[hidden]{display:none!important}
 
 .front{background:var(--deep);padding:26px var(--gutter) 44px}
 .cards{padding:44px var(--gutter) 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px}
@@ -112,6 +122,7 @@ footer{padding:26px var(--gutter) 40px;color:var(--soft);font-size:15px;backgrou
   .hero,.feel{grid-template-columns:minmax(0,1fr)}
   .facts{grid-template-columns:minmax(0,1fr)}
   .stack{max-width:480px;margin:auto}
-  .versus{font-size:14.5px}.versus td,.versus thead th{min-width:104px;padding-right:10px}
+  .versus{font-size:14.5px}.versus thead th{min-width:104px}
+  .versus .name{position:sticky;left:0;background:var(--bg);min-width:40vw;padding-right:10px}.versus .name small{font-size:13px}
   .cost div{grid-template-columns:minmax(0,1fr) auto}.cost i{grid-column:1/-1;grid-row:2}
 }
