@@ -156,7 +156,7 @@ def test_one_broken_configuration_does_not_stop_the_next(pod, bench, results, mo
 def test_too_expensive_machine_is_deleted(pod, bench, results, monkeypatch, capsys):
     monkeypatch.setattr(guard, "hourly_usd", lambda machine, limits: 0.4)  # Runpod's stand-in charges 0.5
     assert bench("run", LLAMA_8, "--hours", "0.2") == 2
-    assert "more than the $0.40/h planned" in capsys.readouterr().err
+    assert "more than the $0.40/h planned" in capsys.readouterr().out
     assert docker("container", "inspect", POD, check=False).returncode != 0
 
 
