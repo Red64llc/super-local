@@ -97,8 +97,7 @@ def prices(c, published):
             if "same_as" in p
             else p["model"],
             "reply": report.hosted_reply(p),
-            # Not "cheaper from": just after a second server is added, a cheap service can win again for a while.
-            "even": c.monthly / report.hosted_reply(p) if c.break_even(p).startswith("from") else None,
+            "from": c.break_even(p),
         }
         for p in published["prices"]
         if p.get("same_as", c.model["name"]) == c.model["name"]

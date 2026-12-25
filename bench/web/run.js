@@ -106,7 +106,7 @@
       { name: "Your own rented server", note: servers === 1 ? "1 server" : `${servers} servers`, usd: servers * data.monthly, own: true },
       ...data.hosted.map((h) => ({
         name: h.name, usd: h.reply * volume,
-        note: h.even === null ? "always cheaper than your own" : `break-even at ${Math.round(h.even).toLocaleString("en-US")} replies`,
+        note: h.from === "never" ? "always cheaper than your own" : `your own is cheaper ${h.from} replies`,
       })),
     ];
     const most = Math.max(...rows.map((r) => r.usd)), least = Math.min(...rows.map((r) => r.usd));

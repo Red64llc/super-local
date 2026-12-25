@@ -36,10 +36,10 @@ def test_the_page_says_what_the_result_says(results, site):
     found = numbers(text)
     assert [(x["users"], x["within"]) for x in found["levels"]] == [(1, 1.0), (2, 1.0), (4, 0.5)]
     assert found["capacity"] == pytest.approx(0.2 * 3600 * 730)
-    even = {h["name"]: h["even"] for h in found["hosted"]}
-    assert round(even["Claude Opus 5.6"]) == 57_657  # the same as in the report
-    assert even["The same model at DeepInfra"] is None
-    assert "The same model at Amazon Bedrock" not in even
+    cheaper = {h["name"]: h["from"] for h in found["hosted"]}
+    assert cheaper["Claude Opus 5.6"] == "from 57,657"  # the same as in the report
+    assert cheaper["The same model at DeepInfra"] == "never"
+    assert "The same model at Amazon Bedrock" not in cheaper
 
 
 @pytest.mark.parametrize(
