@@ -25,6 +25,11 @@ whom, in which country, at what monthly cost, and how hard it is to leave.
 super-local rents a GPU server, puts an open model on it, measures it, and deletes the server. Every configuration
 gets the same tests, so you can put them side by side.
 
+<p align="center">
+  <img src="docs/images/bench-go-preview.gif" width="600" alt="A terminal running bench go. You pick a configuration from a list with prices, checks pass, and you agree to the cost. Then a stack of colored layers is built: GPU server, engine, model. A growing crowd of small people, from 1 to 64, sends messages to it. At the end the machine is deleted and a table of speeds appears."><br>
+  <sub><code>uv run bench go</code>, shortened. This is a rehearsal with stand-ins for the provider and the model: <b>its speeds and costs are not results.</b></sub>
+</p>
+
 It does **not** test how good a model's answers are. Try the model on your own tasks before you choose it.
 
 ## The layers of a local LLM
@@ -123,6 +128,13 @@ uv run bench go
 It updates this repository, lists the configurations with their worst-case cost, and checks your Terraform, key and
 spending limits. All of that is free. Then it asks. **Only after your yes does it rent a real machine, and the provider
 bills you.** An update never overwrites files you changed.
+
+During the load test, each small person is one simulated user:
+
+<p align="center">
+  <img src="docs/images/bench-go-64-users.png" width="600" alt="The load test with 64 simulated users. On the left, 64 small people send messages to a smiling stack of layers. On the right are the layers that are running, the number of users and finished replies, and the speed of the tests so far. Below are the time, the cost so far and the highest possible cost."><br>
+  <sub>Also from the rehearsal, so the speeds and costs are not results.</sub>
+</p>
 
 In a script, or for plain text, use the parts one by one:
 
