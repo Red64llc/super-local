@@ -1,6 +1,7 @@
 {
   "reply": "One answer from the model. For costs we count a standard one: 1,000 tokens in (the question and any text sent with it, about 750 words) and 500 tokens out (about 375 words). Someone who asks 20 questions on each of 22 working days uses 440 replies a month. 100 such people use 44,000.",
   "crowd": "How many requests the server works on at the same moment. This is not your number of employees: people read and type between questions, so one request at a time can serve several people.",
+  "agents": "Programs that work through a job in many steps, such as fixing a bug. At each step they send everything so far again. Nobody waits for each step, so we count finished and failed steps, not the first word.",
   "limits": "Our limits for a good chat: the first token arrives within 3 seconds, and the following ones take 80 ms or less on average. A crowd counts as served well when at least 95% of its requests meet both.",
   "hour": "Replies the server finished per hour while this crowd kept asking.",
   "token": "The small pieces a model reads and writes: a word, or part of one. 1,000 tokens are about 750 English words. At 80 ms per token, that is 12.5 tokens a second.",

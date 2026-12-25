@@ -400,7 +400,7 @@ def details(columns):
                         c.name,
                         str(x["users"]),
                         f"{x['failed']}/{x['requests']}",
-                        f"{x['within_limits']:.0%} of {x['judged']}",
+                        "-" if workload == "agents" else f"{x['within_limits']:.0%} of {x['judged']}",
                         number(x["first_token_s_p50"], 2),
                         number(x["first_token_s_p95"], 2),
                         number(x["first_answer_s_p50"], 2),
@@ -494,6 +494,40 @@ def spent():
     return text
 
 
+def most_agents(result):
+    """The step with the most agents at once and no failure. None if there is none."""
+    return next((s for s in reversed(result["workloads"].get("agents", [])) if load.good("agents", s)), None)
+
+
+def steps_an_hour(level):
+    """Of all agents together. Not shown after a failure: the agents that gave up never got to their longest texts."""
+    return "-" if level["failed"] else number(level["requests_per_s"] * 3600)
+
+
+def agents_story(result, config):
+    """What the test with agents showed, in one or two sentences."""
+    best, last = most_agents(result), result["workloads"]["agents"][-1]
+    text = "Not even one agent finished its job."
+    if best:
+        n = best["users"]
+        text = (
+            f"{n} agent{'s' if n > 1 else ''} at once worked without a failure, "
+            f"and finished {steps_an_hour(best)} steps an hour."
+        )
+    if not last["failed"]:
+        return text
+    text += f" With {last['users']}, {last['failed']} of {last['requests']} steps failed."
+    room, longest = result.get("context_tokens"), last["peak_input_tokens"]
+    if config["engine"] == "llama.cpp" and room and longest:  # the only engine whose users share one room
+        used = last["users"] * (longest + last["output_tokens"])
+        if used > 0.9 * room:
+            text += (
+                f" The likely reason is a setting, not the speed of the card: the engine was started with room for {room:,} "
+                f"tokens, shared by all agents, and their texts had grown to about {longest:,} tokens each."
+            )
+    return text
+
+
 def agents(columns):
     """What a server gets done for programs that take many steps, for each number of them at once."""
     job = guard.load("workloads")["agents"]
@@ -505,7 +539,8 @@ def agents(columns):
                 [
                     c.name,
                     str(s["users"]),
-                    number(rate * 3600),
+                    steps_an_hour(s),
+                    seconds(s["latency_s_p50"]),
                     number(None if again is None else (s["input_tokens"] - again) * rate),
                     number(None if again is None else again * rate),
                     number(s["total_tokens_per_s"]),
@@ -513,12 +548,24 @@ def agents(columns):
                     number(s["peak_input_tokens"]),
                 ]
             )
-    head = ["Configuration", "Agents at once", "Steps finished per hour", "New tokens read per second"]
+    head = [
+        "Configuration",
+        "Agents at once",
+        "Steps finished per hour",
+        "One step, median",
+        "New tokens read per second",
+    ]
     head += ["Tokens read again per second", "Tokens written per second", "Failed steps", "Longest text, tokens"]
     return [
         "## Agents at work (measured)",
         "",
         *table(head, rows),
+        *(
+            f"- **{c.name}:** {agents_story(c.result, c.config)}"
+            for c in columns
+            if c.result["workloads"].get("agents")
+        ),
+        "",
         f"Each agent does one job of {job['steps']} steps. Every step sends the whole job so far again, and adds a new text. "
         "The engine can remember what it has read before: those tokens count as read again. The test stops at the first "
         f"failure, or when more agents finish less than {load.GAIN - 1:.0%} more. Real jobs are often longer, and pause "

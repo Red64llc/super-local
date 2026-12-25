@@ -119,6 +119,11 @@ def spread(count, middle, share, seed):
     return out
 
 
+def good(test, level):
+    """Whether a step went well. People wait for a reply, so its speed counts. Agents don't, so only failures count."""
+    return not level["failed"] if test == "agents" else level["within_limits"] >= SHARE
+
+
 def goes_on(workload, levels):
     """Whether to test the next number of users, after these steps."""
     last = levels[-1]

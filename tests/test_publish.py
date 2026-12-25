@@ -234,3 +234,18 @@ def test_publish_says_when_github_refuses(copy, monkeypatch):
     with pytest.raises(RuntimeError, match="committed here but not sent"):
         send(monkeypatch, True)
     assert "1 commits are not on GitHub yet" in send(monkeypatch, True)
+
+
+def test_agents_have_a_section_only_if_they_were_tested(results, site):
+    write(results, NAME, [STEP])
+    assert "agents can work at once" not in page()
+    assert "Agents at once" not in comparison()
+    path = results / f"{NAME}-1.json"
+    result = json.loads(path.read_text())
+    step = STEP | {"peak_input_tokens": 26000, "cached_tokens": 800.0, "within_limits": 0.2}
+    result["workloads"]["agents"] = [step, step | {"users": 2}, step | {"users": 4, "failed": 3}]
+    path.write_text(json.dumps(result))
+    assert "2 agents at once worked without a failure" in page()
+    assert "With 4, 3 of 20 steps failed." in page()
+    write(results, "us-l40s-qwen3.8-llamacpp-8bit", [STEP])  # a table needs two setups to compare
+    assert re.search(r'<td data-value="2"><span>2</span></td>', comparison())

@@ -180,7 +180,8 @@ def test_without_a_terminal_it_points_to_run(limits, bench, monkeypatch, capsys)
 
 def level(users, speed=100, good=1.0, requests=20):
     return {"users": users, "requests": requests, "failed": 0, "within_limits": good, "first_token_s_p50": 0.4,
-            "total_tokens_per_s": speed}  # fmt: skip
+            "total_tokens_per_s": speed, "requests_per_s": 0.1, "latency_s_p50": 13.0, "output_tokens": 460.0,
+            "peak_input_tokens": 26000}  # fmt: skip
 
 
 @pytest.fixture
@@ -394,3 +395,22 @@ def test_the_tests_for_agents_run_only_when_asked_for(bench, monkeypatch, option
     bench("run", CONFIG, *options)
     assert seen[0].hours == hours
     assert set(seen[0].workloads) == {"document", "document-again", "coding", "chat", "router"} | tests
+
+
+def test_agents_are_judged_by_failures_and_not_by_the_first_word(play, tmp_path):
+    show, _ = play(CONFIG)
+    show.testing("agents", guard.load("workloads")["agents"], tmp_path)
+    show.measured(level(1, good=0.2))
+    assert "slow" not in picture(show)
+    show.measured(level(2, good=0.2) | {"failed": 4})
+    assert "fail" in picture(show)
+    show.console, show.cost = Console(file=io.StringIO(), width=200), 0.9
+    show.summary()
+    text = " ".join(show.console.file.getvalue().split())
+    assert "4 of 20" in text
+    assert (
+        "1 agent at once worked without a failure, and finished 360 steps an hour. With 2, 4 of 20 steps failed."
+        in text
+    )
+    assert "shared by all agents" in text  # two texts of 26,000 tokens in the 32,768 of this setup
+    assert "20% of replies" not in text

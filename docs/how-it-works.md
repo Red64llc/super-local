@@ -151,7 +151,10 @@ and gets a reply of at most 460, so a job ends near 27,000. EvalScope sends the 
   must fit in the 32,768 tokens that several configurations are started with. A longer job reuses more of its text.
 - **No pauses.** A real agent waits while its tools run, so a server may handle more of them than this test shows.
 - **Speed limits do not stop these tests**, because nobody waits for each step. They stop at the first failed request, or when
-  more users finish less than 10% more. The tables still show how many replies were within the limits.
+  more users finish less than 10% more. Agents have a table of their own, with steps an hour and
+  failed steps.
+- **Room for text can be the limit.** llama.cpp shares one room among all agents, set with `--ctx-size` in the configuration.
+  When it is full, steps fail, even if the card could do more. The report says so when that is the likely reason.
 - **Text read again** is what the engine reports, about 83% in this test if it remembers everything. If it reports nothing, the report shows "-".
 
 ## Security
