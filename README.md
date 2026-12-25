@@ -14,8 +14,9 @@
 </div>
 
 > [!IMPORTANT]
-> **No results yet.** The code has been rehearsed against stand-ins on a local machine. No configuration has run on a real
-> GPU, so there is nothing here to base a decision on today. Star or watch the repository to see the first results.
+> **First runs done, no results published yet.** Two configurations have completed a run on a real GPU: Qwen3.8 27B with
+> llama.cpp on an L40S at Runpod, in 4-bit and in 8-bit. The other GPUs, the other engines and Scaleway have not. There is
+> nothing here to base a decision on yet. Star or watch the repository to see the first results.
 
 ## Why
 
@@ -146,8 +147,9 @@ uv run bench check                                # is anything still running?
 The result and the comparison report are written to `results/`.
 
 > [!WARNING]
-> You pay the provider for what you rent. The tool deletes the machine at the end and sets a time limit on it, but this has
-> not been proven at a real provider yet. After every run, use `uv run bench check` and look at the provider's console.
+> You pay the provider for what you rent. The tool deletes the machine at the end, which has worked at Runpod. It also sets
+> a time limit in case your computer fails, but that has not been tried at a real provider yet. After every run, use
+> `uv run bench check` and look at the provider's console.
 > [What protects you, and what doesn't](docs/how-it-works.md#what-stops-a-surprise-bill).
 
 Your keys stay on your computer. Git ignores `.env`, and nothing in this repository asks you to store a key on GitHub.
