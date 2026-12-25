@@ -10,9 +10,9 @@ import time
 
 from dotenv import load_dotenv
 
-from . import guard, load, providers, report
+from . import guard, load, providers, report, stock
 from .paths import RESULTS, ROOT, RUNS
-from .stack import Leftover, Stack, no_interrupts, sweep
+from .stack import Leftover, NoneFree, Stack, no_interrupts, sweep
 
 
 def stop(signum, frame):
@@ -56,12 +56,24 @@ def cmd_run(args):
         print(f"The run stopped: {str(error) or type(error).__name__}", flush=True)
     finally:
         with no_interrupts():
-            print("Deleting the machine.", flush=True)
+            none = isinstance(failure, NoneFree)
+            print("Checking that nothing is left." if none else "Deleting the machine.", flush=True)
             cost = stack.down()
             print(f"Deleted, and the provider lists nothing left. Estimated cost ${cost:.2f}.", flush=True)
             save(stack, results, cost)
-    if failure:
+    code = exit_code(failure) if failure else 0
+    if code is None:
         raise failure
+    return code  # the reason for a failure is on the screen already
+
+
+def exit_code(error):
+    """None for an error we did not expect, which is a bug and should show where it happened."""
+    if isinstance(error, guard.Refused):
+        return 2
+    if isinstance(error, KeyboardInterrupt):
+        return 130
+    return 1 if isinstance(error, (RuntimeError, OSError, subprocess.SubprocessError)) else None
 
 
 def test(stack, name, workloads, results):
@@ -181,6 +193,14 @@ def cmd_check(args):
     return 1 if failed or (found and not args.delete_expired) else 0
 
 
+def cmd_stock(args):
+    """Exit with an error if no configuration can start."""
+    answers = stock.ask()
+    print("Can it start now?")
+    print("\n".join(stock.lines(answers)))
+    return 0 if any(a["free"] for a in answers) else 1
+
+
 def cmd_catalog(args):
     for line in providers.ALL[args.provider]().catalog():
         print(line)
@@ -219,6 +239,7 @@ def main():
     c = add("check", cmd_check, "ask the providers whether anything is still running")
     c.add_argument("providers", nargs="*", help="default: every provider you have a key for")
     c.add_argument("--delete-expired", action="store_true")
+    add("stock", cmd_stock, "ask the providers which configurations can start now")
     c = add("catalog", cmd_catalog, "list a provider's machine types and prices")
     c.add_argument("provider", choices=["scaleway"])
     add("report", cmd_report, "rebuild the comparison report")

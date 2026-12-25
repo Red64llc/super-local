@@ -27,7 +27,7 @@ resource "runpod_pod" "bench" {
   gpu_type_id      = var.machine_type
   gpu_count        = 1
   cloud            = "SECURE"
-  data_center_ids  = var.location
+  data_center_ids  = length(var.location) > 0 ? var.location : null # empty: anywhere at Runpod
   disk             = var.disk_gb
   ports            = ["22/tcp"]   # the model server is reached through SSH only
   min_cuda_version = var.min_cuda # what the image needs

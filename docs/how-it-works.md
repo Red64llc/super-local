@@ -21,6 +21,7 @@
 | `uv run bench check` | Free. Asks your providers whether anything is still running |
 | `uv run bench down` | Deletes what an interrupted run left behind |
 | `uv run bench report` | Rebuilds the report from the saved results |
+| `uv run bench stock` | Free. Asks the providers which configurations can start now, and what is in the way of the others |
 | `uv run bench catalog scaleway` | Free. Lists Scaleway's GPU machines, prices and images. Needs a key |
 
 Several configurations can share one rental if they use the same machine and engine:

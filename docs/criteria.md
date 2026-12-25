@@ -57,8 +57,12 @@ Then six checks:
 5. You control what is logged and for how long.
 6. The provider holds a current ISO 27001 or SOC 2 certificate. For your own premises, your company does.
 
-**Sovereignty.** Are the servers in the country, and is the company that runs them, including its parent, based there? Both
-must be yes. A US provider's Paris region passes the first and fails the second.
+**Sovereignty.** There are two cases: a US company that uses a US provider, and a European company that uses a European
+provider. For each, are the servers in that region, and is the company that runs them, including its parent, based there?
+Both must be yes. A US provider's Paris region passes the first and fails the second for a European company.
+
+Our tests at Runpod use its US data centers when a machine is free there, and its other locations when not. The report shows
+where each test really ran, and answers from that.
 
 **Lock-in.**
 

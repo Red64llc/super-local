@@ -12,6 +12,7 @@ import ssl
 import subprocess
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import certifi
@@ -71,6 +72,21 @@ class Runpod:
 
     def delete(self, kind, id):
         call("DELETE", f"{self.base}/pods/{id}", self.headers)
+
+    def stock(self, gpu, min_cuda, cloud="SECURE"):
+        """Where a GPU is free now, and whether few or many are: LOW, MEDIUM or HIGH. Empty if nowhere.
+
+        Partner-hosted machines (COMMUNITY) belong to no data center, so for them the place is "partners".
+        """
+        query = {"include": "AVAILABILITY", "product": "POD", "cloud": cloud}
+        if min_cuda:
+            query["minCudaVersion"] = min_cuda
+        gpus = call("GET", f"{self.base}/catalog/gpus?{urllib.parse.urlencode(query)}", self.headers)["gpus"]
+        found = next((g for g in gpus if g["id"] == gpu), {})
+        places = {d["id"]: d["availability"] for d in found.get("dataCenters") or []}
+        if cloud == "COMMUNITY":
+            places = {"partners": found.get("availability", "NONE")}
+        return {place: level for place, level in places.items() if level != "NONE"}
 
     def pod(self, id):
         return call("GET", f"{self.base}/pods/{id}", self.headers)
@@ -165,6 +181,11 @@ systemd-run --unit=time-limit --on-active={seconds:.0f} --timer-property=Accurac
             "servers"
         ]
         return servers[type]["hourly_price"]
+
+    def stock(self, zone, type):
+        """How many of a machine type are free: available, scarce or shortage."""
+        url = f"{self.base}/instance/v1/zones/{zone}/products/servers/availability?per_page=100"
+        return call("GET", url, self.headers)["servers"][type]["availability"]
 
     def catalog(self):
         for zone in self.zones:

@@ -56,6 +56,10 @@ class Leftover(Exception):
     pass
 
 
+class NoneFree(RuntimeError):
+    """The provider has no machine of this kind right now. Nothing was rented."""
+
+
 class Stack:
     def __init__(self, run):
         self.dir = RUNS / run
@@ -142,6 +146,12 @@ class Stack:
             log.write(self.without_secrets(done.stderr + (done.stdout if args[0] != "output" else "")))
         if done.returncode:
             shown = self.without_secrets(done.stderr)
+            if "no longer any instances" in " ".join(shown.split()):  # Terraform breaks lines anywhere
+                gpu = guard.configuration(self.info["configs"][0])["machine"]["gpu"]
+                raise NoneFree(
+                    f"Runpod has no free {gpu} that fits right now. Nothing was rented. "
+                    "To see what can start now, for free: uv run bench stock"
+                )
             reason = shown.partition("Error: ")[2][:1000] or shown[-1000:]
             raise RuntimeError(f"terraform {args[0]} failed: {reason.strip()}\nFull log: {self.dir / 'terraform.log'}")
         return done.stdout
@@ -168,7 +178,7 @@ class Stack:
                 raise guard.Refused(f"Scaleway now charges EUR {price}/h. Update config/machines.json.")
             self.info["location"] = machine["location"]
         self.terraform("init", "-input=false", "-no-color", "-lockfile=readonly", timeout=self.left())
-        self.terraform("apply", "-auto-approve", *self.state_args(), timeout=self.left())
+        self.apply()
         output = json.loads(self.terraform("output", "-json", f"-state={self.dir / 'terraform.tfstate'}"))
         address = {k: v["value"] for k, v in output.items()}
         if self.info["provider"] == "runpod":
@@ -183,14 +193,22 @@ class Stack:
         self.info["facts"] = dict(line.split("\t", 1) for line in self.ssh(FACTS).splitlines())
         self.save()
 
+    def apply(self):
+        options = ["apply", "-auto-approve", *self.state_args()]
+        try:
+            self.terraform(*options, timeout=self.left())
+        except NoneFree:
+            if self.info["provider"] != "runpod":
+                raise
+            print("No such machine is free in the US. Trying Runpod's other locations.", flush=True)
+            self.terraform(*options, "-var=location=[]", timeout=self.left())
+
     def wait_for_pod(self, id):
         api = providers.Runpod()
         while True:
             self.left()
             pod = api.pod(id)
             place = pod.get("dataCenterId")
-            if place and not place.startswith("US-"):
-                raise guard.Refused(f"Runpod placed the machine in {place}, outside the US.")
             if pod.get("cost") and pod["cost"] > self.info["usd_per_hour"]:
                 raise guard.Refused(
                     f"Runpod charges ${pod['cost']}/h, more than the ${self.info['usd_per_hour']:.2f}/h planned."
