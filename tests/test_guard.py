@@ -1,6 +1,9 @@
+import subprocess
+
 import pytest
 
 from bench import guard
+from bench.paths import ROOT
 from tests.conftest import LIMITS
 
 MODEL = {"engine": "vllm", "min_vram_gb": 24, "disk_gb": 20}
@@ -80,3 +83,11 @@ def test_disk_grows_with_every_model():
     assert guard.disk_gb([config()]) == 100
     assert guard.disk_gb([config(model={"disk_gb": 120})]) == 200
     assert guard.disk_gb([config(model={"disk_gb": 40}), config(model={"disk_gb": 40})]) == 160
+
+
+def test_nothing_private_is_in_the_repository():
+    """An ignored file that was added anyway, such as the spending record, would replace everyone's own on `git pull`."""
+    listed = subprocess.run(
+        ["git", "ls-files", "--cached", "--ignored", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True
+    )
+    assert (listed.returncode, listed.stdout) == (0, "")
