@@ -1,0 +1,12 @@
+{
+  "purpose": "The only Kimi text model we found that fits on one GPU. It is an older, experimental one, far smaller than Kimi K3.1",
+  "machine": "runpod-l40s",
+  "model": "kimi-linear-48b-a3b-gguf-q4",
+  "engine": "llama.cpp",
+  "args": [
+    "--ctx-size=65536",
+    "--parallel=32",
+    "--kv-unified",
+    "--n-gpu-layers=all"
+  ]
+}

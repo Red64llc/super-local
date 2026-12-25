@@ -1,0 +1,12 @@
+{
+  "purpose": "A model made in the US, next to the Qwen one of similar size",
+  "machine": "runpod-l40s",
+  "model": "gemma4-31b-gguf-q4",
+  "engine": "llama.cpp",
+  "args": [
+    "--ctx-size=65536",
+    "--parallel=32",
+    "--kv-unified",
+    "--n-gpu-layers=all"
+  ]
+}

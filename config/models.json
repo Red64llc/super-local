@@ -98,5 +98,83 @@
     "request": {
       "reasoning_effort": "low"
     }
+  },
+  "gemma4-31b-gguf-q4": {
+    "name": "Gemma 4 31B",
+    "maker": "Google, US",
+    "license": "Apache 2.0",
+    "engine": "llama.cpp",
+    "source": "unsloth/gemma-4-31B-it-GGUF:Q4_K_M",
+    "precision": "4-bit (Q4_K_M)",
+    "min_vram_gb": 24,
+    "disk_gb": 22,
+    "args": [],
+    "request": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "nemotron3.5-lightning-30b-a3b-gguf-q4": {
+    "name": "Nemotron 3.5 Lightning 30B-A3B",
+    "maker": "NVIDIA, US",
+    "license": "OpenMDW 1.1",
+    "engine": "llama.cpp",
+    "source": "unsloth/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF:UD-Q4_K_M",
+    "precision": "4-bit (UD-Q4_K_M)",
+    "min_vram_gb": 32,
+    "disk_gb": 30,
+    "args": [],
+    "request": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "kimi-linear-48b-a3b-gguf-q4": {
+    "name": "Kimi Linear 48B-A3B",
+    "maker": "Moonshot AI, China",
+    "license": "MIT",
+    "engine": "llama.cpp",
+    "source": "bartowski/moonshotai_Kimi-Linear-48B-A3B-Instruct-GGUF:Q4_K_M",
+    "precision": "4-bit (Q4_K_M)",
+    "min_vram_gb": 48,
+    "disk_gb": 35,
+    "args": [],
+    "request": {}
+  },
+  "mistral-small-4-119b-nvfp4": {
+    "name": "Mistral Small 4 119B",
+    "maker": "Mistral AI, France",
+    "license": "Apache 2.0",
+    "engine": "vllm",
+    "source": "mistralai/Mistral-Small-4-119B-2603-NVFP4",
+    "precision": "4-bit (NVFP4)",
+    "min_vram_gb": 96,
+    "disk_gb": 90,
+    "args": [
+      "--reasoning-parser=mistral",
+      "--attention-backend=TRITON_MLA",
+      "--max-num-batched-tokens=16384"
+    ],
+    "request": {
+      "reasoning_effort": "none"
+    }
+  },
+  "ministral-3-14b-fp8": {
+    "name": "Ministral 3 14B",
+    "maker": "Mistral AI, France",
+    "license": "Apache 2.0",
+    "engine": "vllm",
+    "source": "mistralai/Ministral-3-14B-Instruct-2512",
+    "precision": "8-bit (FP8, as released)",
+    "min_vram_gb": 24,
+    "disk_gb": 35,
+    "args": [
+      "--tokenizer-mode=mistral",
+      "--config-format=mistral",
+      "--load-format=mistral"
+    ],
+    "request": {}
   }
 }

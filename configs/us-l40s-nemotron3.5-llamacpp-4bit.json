@@ -1,0 +1,12 @@
+{
+  "purpose": "A model made in the US that uses only part of itself for each word",
+  "machine": "runpod-l40s",
+  "model": "nemotron3.5-lightning-30b-a3b-gguf-q4",
+  "engine": "llama.cpp",
+  "args": [
+    "--ctx-size=65536",
+    "--parallel=32",
+    "--kv-unified",
+    "--n-gpu-layers=all"
+  ]
+}
