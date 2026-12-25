@@ -3,7 +3,7 @@
 import json
 import math
 
-from . import guard, load
+from . import guard, load, strength
 from .paths import RESULTS
 
 HOURS_PER_MONTH = 730
@@ -72,7 +72,11 @@ class Column:
         if not self.replies_per_month:
             return UNKNOWN
         machines = math.ceil(volume / self.replies_per_month)
-        return f"${machines * self.monthly:,.0f}" + (f" ({machines} machines)" if machines > 1 else "")
+        return f"${self.bill(volume):,.0f}" + (f" ({machines} machines)" if machines > 1 else "")
+
+    def bill(self, volume):
+        """Dollars a month for this many replies, or None if no number of users was served well."""
+        return math.ceil(volume / self.replies_per_month) * self.monthly if self.replies_per_month else None
 
     def break_even(self, price):
         if not self.replies_per_month:
@@ -328,7 +332,25 @@ def models(columns, published):
         *table(["Model", "Maker", "License", f"{scores['test']} score"], rows),
         f"{scores['note']}.",
         "",
+        *strengths({c.model["name"] for c in columns}),
         "**This report does not test whether the model is good enough for your work. Try it on your own tasks first.**",
+        "",
+    ]
+
+
+def strengths(names):
+    """Public scores that others measured, by domain."""
+    data = guard.load("strength")
+    shown = {name: strength.of(data, name) for name in sorted(names)}
+    rows = [
+        [name, *(f"{s['text']} ({s['note']})" if s["note"] else s["text"] for s in domains.values())]
+        for name, domains in shown.items()
+    ]
+    credit = " and ".join(f"[{s['name']}]({s['url']}), {s['license']}" for s in data["sources"].values())
+    return [
+        *table(["Strength, measured by others", *(d["name"] for d in data["domains"].values())], rows),
+        f"Sources: {credit}. The shares of votes are our estimate from the scores. They are for the full model, mostly with "
+        "reasoning on, so expect less from a smaller file with reasoning off.",
         "",
     ]
 

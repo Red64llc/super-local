@@ -94,8 +94,8 @@ th,td{text-align:left;padding:7px 18px 7px 0;border-bottom:1px solid var(--line)
 .filters .pick{display:grid;align-content:start}.filters select{height:44px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px}
 .after{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:14px}.after p{margin:0}
 .after button{min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:10px;background:none;color:var(--ink);cursor:pointer}.after button:hover{border-color:var(--linux)}
-.versus{font-size:16px;width:100%}.versus th{font-weight:600}.versus thead th{min-width:130px}.versus td span{white-space:nowrap;margin-right:8px}
-.versus td b{white-space:nowrap;font-size:14.5px}.versus .name{min-width:230px;color:var(--ink)}.versus .name small{font-weight:400}
+.versus{font-size:16px;width:100%}.versus th{font-weight:600}.versus thead th{min-width:108px}.versus td span{white-space:nowrap;margin-right:8px}
+.versus td small{display:block;min-width:130px}.versus td small:empty{display:none}.versus td b{white-space:nowrap;font-size:14.5px}.versus .name{min-width:230px;color:var(--ink)}.versus .name small{font-weight:400}
 [hidden]{display:none!important}
 
 .front{background:var(--deep);padding:26px var(--gutter) 44px}

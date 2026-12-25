@@ -24,6 +24,7 @@ local stand-ins: Scaleway, the other engines and GPUs, and a machine that delete
 | `uv run bench down` | Deletes what an interrupted run left behind |
 | `uv run bench report` | Rebuilds the report from the saved results |
 | `uv run bench site` | Makes a page for each result, and a first page that compares them, in `site/` on your computer, and opens it |
+| `uv run bench scores` | Downloads the public strength scores again, into `config/strength.json` |
 | `uv run bench publish` | Sends new results to GitHub, for [the public page](#the-public-page). Asks first |
 | `uv run bench stock` | Free. Asks the providers which configurations can start now, and what is in the way of the others |
 | `uv run bench catalog scaleway` | Free. Lists Scaleway's GPU machines and prices. Needs a key |
@@ -107,6 +108,12 @@ the tool are estimates from list prices, not the provider's invoice.
 
 The report follows [the criteria](criteria.md). It quotes a published quality score for each model, with its source and
 date, because this project does not test quality.
+
+[`config/strength.json`](../config/strength.json) holds public scores by domain, from the
+[Epoch Capabilities Index](https://epoch.ai/eci) and [Arena](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset),
+both under CC BY 4.0. `uv run bench scores` replaces all of them at once, because both sources recalculate old scores when
+new models arrive. For a new model, add its name at each source under `models` first. If a model is listed with several
+efforts, the entry with the most votes counts.
 
 ## Security
 

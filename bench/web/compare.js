@@ -1,6 +1,6 @@
 // The filters on the first page. What is chosen stands in the address, after the #, so a link shows the same view.
 if (document.getElementById("versus")) {
-  const { setups, words } = JSON.parse(document.getElementById("data").textContent);
+  const { setups, strengths, domains, levels, words } = JSON.parse(document.getElementById("data").textContent);
   const $ = (id) => document.getElementById(id);
   const make = (tag, props = {}, ...children) => {
     const node = Object.assign(document.createElement(tag), props);
@@ -9,6 +9,7 @@ if (document.getElementById("versus")) {
   };
   const columns = [...document.querySelectorAll("#versus [data-key]")].map((th, i) => ({ ...th.dataset, at: i + 1 }));
   const rows = [...document.querySelectorAll("#versus tbody tr")];
+  const services = [...document.querySelectorAll("#hosted tbody tr")];
   const value = (row, key) => {
     const text = row.cells[columns.find((c) => c.key === key).at].dataset.value;
     return text === "" ? null : Number(text);
@@ -18,6 +19,7 @@ if (document.getElementById("versus")) {
     setup.chats = value(row, "chats");
     setup.month = value(row, "month");
   }
+  let domain = domains[0][0];
   const all = (key) => [...new Set(Object.values(setups).map((s) => s[key]).filter((v) => v !== null))]
     .sort((a, b) => (typeof a === "number" ? a - b : a.localeCompare(b, "en", { numeric: true })));
 
@@ -47,10 +49,20 @@ if (document.getElementById("versus")) {
       fits: (setup, [most]) => setup.month <= Number(most),
     },
   ].filter((f) => f.useful);
+  // The first domain has no value of its own, so that it stays out of the address.
+  const field = { key: "in", label: "Strength in", meaning: words.strength, options: domains.map(([key, text], i) => [i ? key : "", text]) };
+  const least = {
+    key: "least", label: "At least as strong as", meaning: words.least, options: [],
+    // Within its margin of error is strong enough, and a model without a score is unknown, not weak.
+    fits: (slug, [name]) => {
+      const { high } = strengths[slug][domain];
+      return high === null || high >= levels[domain].find((level) => level[0] === name)[1];
+    },
+  };
   const sort = { key: "sort", label: "Best first by", options: [["", "Not sorted"], ...columns.map((c) => [c.key, c.label])] };
 
   const title = (f) => (f.meaning ? explain(f.label, f.meaning) : f.label);
-  for (const f of [...filters, sort]) {
+  for (const f of [field, least, ...filters, sort]) {
     if (f.many) {
       const boxes = f.options.map(([v, text]) =>
         make("label", {}, make("input", { type: "checkbox", name: f.key, value: v }), make("span", {}, text)));
@@ -62,6 +74,32 @@ if (document.getElementById("versus")) {
     }
   }
 
+  // ---- strength ----
+
+  function put(row, at, number, text, note) {
+    const cell = row.cells[at];
+    cell.dataset.value = number ?? "";
+    cell.querySelector("span").textContent = text;
+    cell.querySelector("small").textContent = note;
+  }
+
+  // The scales of two domains can't be compared, so a new domain brings its own numbers and its own levels.
+  function measure() {
+    const field = $("choices").elements.in, select = $("choices").elements.least, before = select.value;
+    domain = field.value || domains[0][0];
+    $("domain").textContent = field.selectedOptions[0].text;
+    const known = levels[domain].map(([name, score]) =>
+      make("option", { value: name }, `${name} (${score.toFixed(score < 1000 ? 1 : 0)})`));
+    select.replaceChildren(make("option", { value: "" }, "Any strength"), ...known);
+    select.value = before;
+    if (select.selectedIndex < 0) select.value = ""; // that model has no score here
+    for (const row of [...rows, ...services]) {
+      const s = strengths[row.dataset.setup ?? row.dataset.hosted][domain];
+      put(row, row.cells.length - 2, s.score, s.text, s.note);
+      put(row, row.cells.length - 1, s.worth, s.price, "");
+    }
+  }
+
   // ---- show it ----
 
   function chosen() {
@@ -70,10 +108,13 @@ if (document.getElementById("versus")) {
   }
 
   function show() {
+    measure();
     const choices = chosen();
     const active = filters.filter((f) => choices.has(f.key));
-    const fits = (slug) => active.every((f) => f.fits(setups[slug], choices.getAll(f.key)));
+    const strong = (slug) => !choices.has("least") || least.fits(slug, choices.getAll("least"));
+    const fits = (slug) => strong(slug) && active.every((f) => f.fits(setups[slug], choices.getAll(f.key)));
     for (const node of document.querySelectorAll("[data-setup]")) node.hidden = !fits(node.dataset.setup);
+    for (const row of services) row.hidden = !strong(row.dataset.hosted);
     const shown = rows.filter((row) => !row.hidden);
 
     const by = columns.find((c) => c.key === choices.get("sort"));
@@ -89,14 +130,16 @@ if (document.getElementById("versus")) {
 
     for (const c of columns) {
       for (const row of rows) row.cells[c.at].querySelector("b")?.remove();
-      const known = shown.map((row) => value(row, c.key));
+      const judged = c.gaps ? shown.filter((row) => value(row, c.key) !== null) : shown;
+      const known = judged.map((row) => value(row, c.key));
       const text = (row) => row.cells[c.at].querySelector("span").textContent;
-      if (known.includes(null) || new Set(shown.map(text)).size < 2) continue;
-      const best = text(shown[known.indexOf(Math[c.best](...known))]); // as shown, so equal texts are equally good
-      for (const row of shown) if (text(row) === best) row.cells[c.at].append(make("b", { className: "good" }, "✓ best"));
+      if (c.key === "strength" || known.includes(null) || new Set(judged.map(text)).size < 2) continue;
+      const best = text(judged[known.indexOf(Math[c.best](...known))]); // as shown, so equal texts are equally good
+      for (const row of judged) if (text(row) === best) row.cells[c.at].append(make("b", { className: "good" }, "✓ best"));
     }
     $("versus").hidden = !shown.length;
-    $("count").textContent = shown.length ? `${shown.length} of ${rows.length} setups` : "No setup fits all of these. Remove a filter to see more.";
+    const unknown = choices.has("least") ? shown.filter((row) => value(row, "strength") === null).length : 0;
+    $("count").textContent = shown.length ? `${shown.length} of ${rows.length} setups` + (unknown ? `, ${unknown} with unknown strength` : "") : "No setup fits all of these. Remove a filter to see more.";
     $("reset").hidden = !choices.size;
     $("share").textContent = "Copy a link to this view";
     return choices;
@@ -109,6 +152,7 @@ if (document.getElementById("versus")) {
       else if (input.tagName === "SELECT") {
         input.value = wanted.get(input.name) ?? "";
         if (input.selectedIndex < 0) input.value = ""; // a choice that no longer exists
+        if (input.name === "in") measure(); // the levels to choose from depend on it
       }
     }
     if (show().size) $("filters").open = true;
