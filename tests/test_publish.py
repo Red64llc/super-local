@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from rich.console import Console
 
-from bench import go, guard, publish
+from bench import go, guard, load, publish, report
 from tests.test_report import STEP, write
 
 NAME = "us-l40s-qwen3.8-vllm-8bit"
@@ -31,7 +31,7 @@ def test_the_page_says_what_the_result_says(results, site):
     slow = STEP | {"users": 4, "within_limits": 0.5, "per_token_s_p95": 0.12}
     write(results, NAME, [STEP, STEP | {"users": 2, "requests_per_s": 0.2}, slow])
     text = page()
-    assert "Qwen3.8 27B on a rented L40S keeps 2 chats going at once" in text
+    assert "Qwen3.8 27B in 8-bit on a rented L40S keeps 2 chats going at once" in text
     assert "At 4, the words come out too slowly." in text
     found = numbers(text)
     assert [(x["users"], x["within"]) for x in found["levels"]] == [(1, 1.0), (2, 1.0), (4, 0.5)]
@@ -91,6 +91,28 @@ def test_text_in_a_result_cannot_become_part_of_the_page(results, site):
     assert "<script>alert(1)" not in page()
 
 
+def test_every_label_that_needs_it_is_explained(results, site):
+    write(results, NAME, [STEP])
+    text = page()
+    known = publish.words()
+    for label in [k for p in guard.load("providers").values() for k in p["security"]]:
+        assert label in known
+    for word in ("reply", "crowd", "token", "month", "even", "GPU server", "complexity"):
+        assert f'data-info="{publish.e(known[word])}"' in text
+    assert "[[" not in text
+    assert set(numbers(text)["words"]) <= set(known)
+
+
+def test_the_explanations_use_the_real_limits():
+    known = publish.words()
+    assert f"within {load.FIRST_TOKEN_S} seconds" in known["limits"]
+    assert f"{load.PER_TOKEN_S * 1000:.0f} ms" in known["limits"]
+    assert f"{load.SHARE:.0%}" in known["limits"]
+    assert f"{report.STANDARD_INPUT:,} tokens in" in known["reply"]
+    assert f"{report.STANDARD_OUTPUT} tokens out" in known["reply"]
+    assert f"{report.HOURS_PER_MONTH} hours" in known["month"]
+
+
 def test_a_shared_link_has_a_picture_only_when_the_address_is_known(results, site):
     write(results, NAME, [STEP])
     assert "og:image" not in page()
@@ -110,13 +132,25 @@ def test_versions_are_not_mistaken_for_addresses(results, site):
     page()
 
 
-def test_site_command_opens_the_newest(results, site, bench, monkeypatch):
+def test_two_setups_stand_side_by_side(results, site):
+    write(results, NAME, [STEP])
+    assert "Side by side" not in publish.build()[0].read_text()
+    write(results, "us-l40s-qwen3.8-llamacpp-4bit", [STEP | {"first_answer_s_p50": 0.9}])
+    table = publish.build()[0].read_text().split("Side by side")[1]
+    assert '<td>0.9 s</td><td>0.5 s <b class="good">✓ best</b></td>' in table
+    assert '<td>$806 <b class="good">✓ best</b></td><td>$807</td>' in table  # the 4-bit file needs less disk
+    assert "<td>1</td><td>1</td>" in table  # equal, so neither is best
+    assert "<td>not measured</td><td>not measured</td>" in table
+
+
+def test_site_command_opens_the_comparison(results, site, bench, monkeypatch):
     opened = []
     monkeypatch.setattr("webbrowser.open", opened.append)
     write(results, NAME, [STEP], started=9)
+    assert bench("site") == 0
     write(results, NAME, [STEP], started=10)
     assert bench("site") == 0
-    assert opened == [(site / f"{NAME}-10" / "index.html").as_uri()]
+    assert opened == [(site / f"{NAME}-9" / "index.html").as_uri(), (site / "index.html").as_uri()]
 
 
 # ---- publish ----

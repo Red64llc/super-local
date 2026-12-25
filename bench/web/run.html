@@ -8,10 +8,10 @@ $meta
 <body>
 <header class="hero">
   <div class="say">
-    <p class="top"><a href="../index.html">super-local</a> <span>Tested $day</span></p>
+    <p class="top"><a href="../index.html">← All results</a> <span>Tested $day</span></p>
     <h1>$title</h1>
     <p class="story">$story</p>
-    <fieldset id="levels"><legend>How many people ask at the same moment?</legend></fieldset>
+    <fieldset id="levels"><legend>[[How many people ask at the same moment?|crowd]]</legend></fieldset>
     <p id="mood" aria-live="polite"></p>
   </div>
   <div class="scene">
@@ -31,28 +31,29 @@ $meta
     <p class="a" id="reply"><span id="typed">Press play. The wait before the first word is real too.</span></p>
     <p class="note"><b id="clock">0.0 s</b> <span id="after"></span></p>
   </div>
-  <p class="note">The timing is the median of the test. The text is ours, not the model's, cut in pieces of four characters to stand for tokens.</p>
+  <p class="note">The timing is the [[median|median]] of the test. The text is ours, not the model's, cut in pieces of four characters to stand for tokens.</p>
 </section>
 
 <section>
   <h2>Where it gets slow</h2>
-  <p>Time per token while the crowd grows. Shorter is faster. A crowd is served well when, for $share of requests, the first token arrives within $limit_s s and the rest at $limit_ms ms per token or faster.</p>
+  <p>[[Time per token|token]] while the crowd grows. Shorter is faster. A crowd is served well when, for [[$share of requests|p95]], the first token arrives within $limit_s s and the rest at $limit_ms ms per token or faster.</p>
   <div id="pace" class="pace"></div>
   <p class="note">Bars show the median, and the thin mark shows the time that 95% of requests stay under. The dashed line is our $limit_ms ms limit. Measured with short chats only.</p>
 </section>
 
 <section>
   <h2>One person, one stopwatch</h2>
-  <p class="legend"><i class="wait"></i> Waiting for the first word <i class="write"></i> Writing the reply</p>
+  <p class="legend"><i class="wait"></i> [[Waiting for the first word|first]] <i class="write"></i> Writing the reply</p>
   $stopwatch
-  <p class="note">Median times. They include $network of network delay between our computer and the server.</p>
+  <p class="note">Median times. They include $network of [[network delay|network]] between our computer and the server.</p>
 </section>
 
 <section>
   <h2>When is renting your own cheaper?</h2>
-  <p>The server costs <b>$monthly a month</b>, busy or not. Hosted services charge per reply. Move the slider to your volume.</p>
-  <label class="volume" for="volume"><b id="replies"></b> replies a month</label>
-  <input id="volume" type="range" min="0" max="120" value="60">
+  <p>The server costs <b>[[$monthly a month|month]]</b>, busy or not. [[Hosted services|hosted]] charge per reply. Move the slider to your volume.</p>
+  <p class="volume"><b id="replies"></b> [[replies a month|reply]]</p>
+  <input id="volume" type="range" aria-label="Replies a month" min="0" max="120" value="60">
+  <p class="note">Below each name: [[when your own server is cheaper|even]]</p>
   <div id="cost" class="cost"></div>
   <p class="note">These models differ in quality, which we don't test. Staff time and tax are not included. A reply is $standard. If one server is too small, we add another, and assume that replies spread evenly over the month, which is optimistic. The chats in the load test can be a little shorter than this reply, which flatters the server slightly.</p>
 </section>
@@ -60,7 +61,7 @@ $meta
 <section>
   <h2>What you control</h2>
   <div class="facts">$facts</div>
-  <p>Complexity: <b>level $complexity of 5</b>. From no server to a working one: <b>$recovery minutes</b> in this run.</p>
+  <p>[[Complexity|complexity]]: <b>level $complexity of 5</b>. [[From no server to a working one|recovery]]: <b>$recovery minutes</b> in this run.</p>
 </section>
 
 <section>
@@ -81,6 +82,7 @@ $meta
 </main>
 <footer>© 2026 Red64 · yacin@red64.io</footer>
 <script type="application/json" id="data">$data</script>
+<script src="../info.js"></script>
 <script src="../run.js"></script>
 </body>
 </html>
