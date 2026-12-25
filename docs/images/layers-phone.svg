@@ -42,13 +42,13 @@
 <rect x="232" y="329" width="72" height="19" rx="9.5" fill="none" stroke="#4FB3E8"/><text x="268.0" y="342.5" font-size="11.5" fill="#4FB3E8" font-weight="600" text-anchor="middle">Optional</text>
 <!-- 6. Monitoring and observability -->
 <g><path d="M16.0 268.2L74.0 297.2L74.0 292.0L16.0 263.0Z" fill="#C9D6DF" fill-opacity=".10" stroke="#C9D6DF" stroke-width="1.4" stroke-linejoin="round"/><path d="M132.0 268.2L74.0 297.2L74.0 292.0L132.0 263.0Z" fill="#C9D6DF" fill-opacity=".10" stroke="#C9D6DF" stroke-width="1.4" stroke-linejoin="round"/><path d="M74.0 234.0L132.0 263.0L74.0 292.0L16.0 263.0Z" fill="#C9D6DF" fill-opacity=".10" stroke="#C9D6DF" stroke-width="1.4" stroke-linejoin="round"/><path d="M32.2 263.0L53.1 263.0L61.2 255.5L71.7 272.9L82.1 249.1L91.4 263.0L113.4 263.0" fill="none" stroke="#7FF0C8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="113.4" cy="263.0" rx="3.3" ry="1.6" fill="#7FF0C8"/></g>
-<text x="150" y="218" font-size="17" fill="#C9D6DF" font-weight="700">6</text>
-<text x="167" y="218" font-size="17" fill="#F6F1E7" font-weight="700">Monitoring and</text>
-<text x="167" y="238" font-size="17" fill="#F6F1E7" font-weight="700">observability</text>
-<text x="167" y="259" font-size="13.5" fill="#B4C6C8" font-weight="400">Watches every layer below: GPU</text>
-<text x="167" y="277" font-size="13.5" fill="#B4C6C8" font-weight="400">use, errors, delays. For example</text>
-<text x="167" y="295" font-size="13.5" fill="#B4C6C8" font-weight="400">Prometheus and Grafana.</text>
-<rect x="167" y="181" width="90" height="19" rx="9.5" fill="none" stroke="#C9D6DF"/><text x="212.0" y="194.5" font-size="11.5" fill="#C9D6DF" font-weight="600" text-anchor="middle">You add this</text>
+<text x="150" y="231" font-size="17" fill="#C9D6DF" font-weight="700">6</text>
+<text x="167" y="231" font-size="17" fill="#F6F1E7" font-weight="700">Monitoring and</text>
+<text x="167" y="251" font-size="17" fill="#F6F1E7" font-weight="700">observability</text>
+<text x="167" y="272" font-size="13.5" fill="#B4C6C8" font-weight="400">Watches every layer below: GPU</text>
+<text x="167" y="290" font-size="13.5" fill="#B4C6C8" font-weight="400">use, errors, delays. For example</text>
+<text x="167" y="308" font-size="13.5" fill="#B4C6C8" font-weight="400">Prometheus and Grafana.</text>
+<rect x="167" y="194" width="90" height="19" rx="9.5" fill="none" stroke="#C9D6DF"/><text x="212.0" y="207.5" font-size="11.5" fill="#C9D6DF" font-weight="600" text-anchor="middle">You add this</text>
 <!-- 7. Reporting -->
 <g><path d="M16.0 155.2L74.0 184.2L74.0 179.0L16.0 150.0Z" fill="#BD6259"/><path d="M132.0 155.2L74.0 184.2L74.0 179.0L132.0 150.0Z" fill="#8C4942"/><path d="M74.0 121.0L132.0 150.0L74.0 179.0L16.0 150.0Z" fill="#F27D72"/><path d="M16.0 150.0L74.0 179.0L132.0 150.0" fill="none" stroke="#F8BEB8" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M45.0 142.5L53.1 146.5L53.1 137.2L45.0 133.2Z" fill="#604C4C"/><path d="M65.9 140.1L53.1 146.5L53.1 137.2L65.9 130.9Z" fill="#2B1E1E"/><path d="M57.8 126.8L65.9 130.9L53.1 137.2L45.0 133.2Z" fill="#4A3434"/><path d="M57.2 148.6L65.3 152.6L65.3 135.2L57.2 131.2Z" fill="#604C4C"/><path d="M78.1 146.2L65.3 152.6L65.3 135.2L78.1 128.8Z" fill="#2B1E1E"/><path d="M69.9 124.8L78.1 128.8L65.3 135.2L57.2 131.2Z" fill="#4A3434"/><path d="M69.4 154.6L77.5 158.7L77.5 133.2L69.4 129.1Z" fill="#604C4C"/><path d="M90.2 152.3L77.5 158.7L77.5 133.2L90.2 126.8Z" fill="#2B1E1E"/><path d="M82.1 122.7L90.2 126.8L77.5 133.2L69.4 129.1Z" fill="#4A3434"/><path d="M81.5 160.7L89.7 164.8L89.7 130.0L81.5 125.9Z" fill="#D8D4CB"/><path d="M102.4 158.4L89.7 164.8L89.7 130.0L102.4 123.6Z" fill="#8F8C86"/><path d="M94.3 119.5L102.4 123.6L89.7 130.0L81.5 125.9Z" fill="#F6F1E7"/></g>
 <text x="150" y="117" font-size="17" fill="#F27D72" font-weight="700">7</text>

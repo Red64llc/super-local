@@ -27,7 +27,7 @@ gets the same tests, so you can put them side by side.
 
 It does **not** test how good a model's answers are. Try the model on your own tasks before you choose it.
 
-## What it takes to run your own LLM
+## The layers of a local LLM
 
 <picture>
   <source media="(min-width: 768px)" srcset="docs/images/layers.svg">
