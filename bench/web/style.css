@@ -133,7 +133,7 @@ footer{padding:26px var(--gutter) 40px;color:var(--soft);font-size:15px;backgrou
 .scenario h2{font-size:27px}.scenario p{margin:0 0 20px;color:#3A5560}.scenario:hover{outline:4px solid var(--linux)}
 .scenario .answer-label{margin:auto 0 4px;font-size:15px}.scenario .short{color:var(--deep);font-size:19px;font-weight:700;line-height:1.35}
 .scenario .short{margin-bottom:8px}
-.answer .sure{font-size:15px;color:#3A5560;margin:22px 0 0;max-width:none}
+.answer #basis{margin:22px 0 0;max-width:none}.answer .sure{font-size:15px;color:#3A5560;margin:22px 0 0;max-width:none}
 .scenario b{text-decoration:underline;text-underline-offset:3px}
 .go{display:inline-block;background:var(--model);color:var(--deep);font-weight:700;border-radius:10px;padding:12px 22px;text-decoration:none}
 .ask{font-size:clamp(20px,2.3vw,26px);line-height:1.9;margin:18px 0 26px;max-width:46ch}
@@ -147,8 +147,7 @@ footer{padding:26px var(--gutter) 40px;color:var(--soft);font-size:15px;backgrou
 .answer button.info{border-color:#3A5560;color:#3A5560}
 .options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:22px;margin:22px 0}
 .options .card h3{color:var(--linux)}.options .what{color:var(--ink);font-weight:700;font-size:19px;line-height:1.35}
-.options .cost-line{margin:auto 0 8px}.options .cost-line b{font-size:24px;color:var(--ink)}
-.meter{height:14px;margin-bottom:16px;background:var(--line);border-radius:0 4px 4px 0}.meter i{display:block;height:100%;background:var(--server);border-radius:0 4px 4px 0}
+.options .card{display:grid;grid-template-rows:subgrid;grid-row:span 4;gap:0}.options .card>*{max-width:62ch}.options .cost-line{margin:0 0 14px}.options .cost-line b{font-size:24px;color:var(--ink)}
 .dots{padding-left:20px;margin:0}.dots li,.feel .how li{margin-bottom:12px}
 .parts{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 44px;margin:22px 0 0}
 .parts dt{color:var(--ink);font-weight:700;font-size:18px}.parts dd{font-size:16px;font-weight:400;color:var(--soft)}

@@ -3,9 +3,8 @@
     "migrate-code": {
       "title": "Rewrite old code in a modern language",
       "example": "Delphi 5 or COBOL, day and night, until it is done",
-      "sentence": "I want to rewrite {lines} lines of old code within {months} months. The new code must {care}. My code {leave} go to a company that runs the AI for me.",
+      "sentence": "I want to rewrite {lines} lines of old code, day and night, until the new code passes every old test.",
       "period": "job",
-      "deadline": "months",
       "unit": "the whole job",
       "domain": "agents",
       "work": "agent work",
@@ -15,25 +14,16 @@
       "text": "your code",
       "waits": false,
       "inputs": {
-        "lines": {"label": "Lines of old code", "value": 500000, "min": 1000, "max": 100000000},
-        "months": {"label": "Months you have", "value": 3, "min": 1, "max": 60}
+        "lines": {"label": "Lines of old code", "value": 500000, "min": 1000, "max": 100000000}
       },
-      "choices": {
-        "care": {"label": "How finished the new code must be", "options": {"tested": "pass every old test", "draft": "be only a first draft"}}
-      },
+      "basis": "The amount of work comes from one published migration, from Zig to Rust. That is not Delphi or COBOL, so your cost may differ a lot.",
+      "extra": "before extra repairs",
       "jobs": [
         {
           "name": "Rewriting one old line",
           "times": ["lines"],
-          "by": "care",
-          "tokens": {
-            "tested": {"new": 11018, "again": 134455, "out": 1289},
-            "draft": {"new": 109, "again": 1158, "out": 5.4}
-          },
-          "why": {
-            "tested": "Published totals of the Bun rewrite, divided by its 535,496 old lines: 5.9 billion new tokens, 72 billion read again and 690 million written, with AI reviewers and repairs until all tests passed. It was Zig to Rust, and a large test suite existed.",
-            "draft": "A study that moved 35,970 lines of Visual Basic 6 to C# in one go. It reports 45.8 million tokens and $50.29. The split between new and read again is our calculation from that bill. 70% of the business rules came out the same, and 47% in the hardest parts."
-          }
+          "tokens": {"new": 11018, "again": 134455, "out": 1289},
+          "why": "Published totals of the Bun rewrite, divided by its 535,496 old lines: 5.9 billion new tokens, 72 billion read again and 690 million written, with AI reviewers and repairs until all tests passed. It was Zig to Rust, and a large test suite existed."
         }
       ],
       "surprises": [
@@ -43,7 +33,7 @@
       ],
       "first": [
         "Pick 10,000 lines that your team knows well, and write tests for what they do.",
-        "Let two models rewrite the same lines: the one we picked, and a cheaper one or your own server.",
+        "Let two models rewrite the same lines: the one we picked, and a cheaper one, for example on a server you rent.",
         "Count the tests that pass, the hours your people spend on repairs, and the bill. Then multiply by your total."
       ],
       "parts": [
@@ -54,7 +44,6 @@
       "sources": [
         ["Bun, from Zig to Rust: tokens, cost, 535,496 old lines, 19 later regressions", "https://infoq.com/news/2026/09/bun-AI-rewrite-zig-rust-4-months"],
         ["Bun: tokens as reported by its author", "https://simonwillison.net/2026/Jul/8/rewriting-bun-in-rust/"],
-        ["Visual Basic 6 to C#, a case study (2026)", "https://arxiv.org/pdf/2608.28972"],
         ["COBOL to Python, 382 programs: a fixed order of steps needs up to 3.5 times fewer tokens", "https://arxiv.org/pdf/2605.09894v1"],
         ["Delphi to C#: what went wrong and right in a three-month rewrite", "https://keyholesoftware.com/legacy-delphi-to-csharp-llm-migration/"]
       ]
@@ -62,7 +51,7 @@
     "company-brain": {
       "title": "Answer questions from all company knowledge",
       "example": "Website content, Jira and Confluence in one place, and it stays in France",
-      "sentence": "I want {people} people to ask {questions} questions a day about our documents. Everything stays in France. Our text {leave} go to a French company that runs the AI for me.",
+      "sentence": "I want {people} people to ask questions about all our documents. Everything stays in France.",
       "period": "month",
       "unit": "a month",
       "domain": "french",
@@ -74,11 +63,12 @@
       "waits": true,
       "inputs": {
         "people": {"label": "People", "value": 200, "min": 1, "max": 100000},
-        "questions": {"label": "Questions per person and working day", "value": 10, "min": 1, "max": 200, "guess": "Our guess. We found no published average. OpenAI reports only that heavy users send 6 times more than the median."},
+        "questions": {"label": "Questions per person and working day", "value": 10, "min": 1, "max": 200, "more": true, "guess": "Our guess. We found no published average. OpenAI reports only that heavy users send 6 times more than the median."},
         "days": {"label": "Working days a month", "value": 22, "min": 1, "max": 31, "more": true},
         "peak": {"label": "Share of a day's questions in the busiest hour, in %", "value": 20, "min": 5, "max": 100, "more": true, "percent": true, "guess": "Our guess. It decides how many servers you need."}
       },
-      "choices": {},
+      "covers": "for the AI model only",
+      "basis": "The search program and the server it runs on are not in this price. You need both, see below. We count {questions} questions a day for each person. That is our guess, and you can change it in the details.",
       "peak": {"share": "peak", "days": "days"},
       "jobs": [
         {
@@ -116,7 +106,7 @@
     "fix-tickets": {
       "title": "Sort support tickets and fix the bugs",
       "example": "A company with 120 engineers: read each ticket, then write the fix",
-      "sentence": "We get {tickets} support tickets a month. About {bugs}% need a change in our software. Our code and tickets {leave} go to a company that runs the AI for me.",
+      "sentence": "We get {tickets} support tickets a month. AI should sort them all, and write a fix for each bug.",
       "period": "month",
       "unit": "a month",
       "domain": "agents",
@@ -128,9 +118,10 @@
       "waits": false,
       "inputs": {
         "tickets": {"label": "Tickets a month", "value": 1200, "min": 1, "max": 1000000, "guess": "Our guess: 10 for each of 120 engineers. We found no published average. Your ticket system knows the number."},
-        "bugs": {"label": "Tickets that need a change in the software, in %", "value": 30, "min": 0, "max": 100, "percent": true, "guess": "Our guess. We found no published average."}
+        "bugs": {"label": "Tickets that need a change in the software, in %", "value": 30, "min": 0, "max": 100, "more": true, "percent": true, "guess": "Our guess. We found no published average."}
       },
-      "choices": {},
+      "basis": "We count {bugs} of 100 tickets as bugs, and one try to fix each. That is our guess, and you can change it in the details.",
+      "extra": "before extra repairs",
       "jobs": [
         {
           "name": "Sorting one ticket",
@@ -147,7 +138,7 @@
       ],
       "surprises": [
         "How many of your bugs an agent can fix. In open-source projects, people accepted 65 of 100 fixes that agents proposed. Yours may differ.",
-        "How a small model on your own server does at this. We did not test it.",
+        "How a small model on a server you rent does at this. We did not test it.",
         "How many bugs can be worked on at once on one server. An agent keeps a long text in memory, and our load test used short ones."
       ],
       "first": [

@@ -65,16 +65,15 @@ def test_a_result_without_the_long_document_has_no_speed():
 def test_the_sums(pages):
     found = data(pages, "migrate-code")
     each = {"new": 7200, "again": 36000, "out": 360}
-    p = plan(found, "migrate-code", {"lines": 1000, "months": 1, "jobs": [each]})
+    p = plan(found, "migrate-code", {"lines": 1000, "jobs": [each]})
     assert p["tokens"] == {"new": 7.2e6, "again": 36e6, "out": 360000}
     own = next(o for o in p["all"] if o["id"] == TESTED)
     assert own["hours"] == pytest.approx(1 + 1 + 1)
     assert own["cost"] == pytest.approx(3 * own["hourly"])
-    assert (
-        plan(found, "migrate-code", {"lines": 1000000, "months": 1, "jobs": [each]})["own"]["servers"] == 5
-    )  # 3,000 h
+    assert own["days"] == pytest.approx(3 / 24)
     opus = next(o for o in p["all"] if o["model"] == "Claude Opus 5.6")
     assert opus["cost"] == pytest.approx(7.2 * 5 + 36 * 0.2 + 0.36 * 20)
+    assert sum(opus["parts"].values()) == pytest.approx(opus["cost"])
     haiku = next(o for o in p["all"] if o["model"] == "Claude Haiku 5.5")
     assert haiku["cost"] == pytest.approx(7.2 * 0.625 + 36 * 0.05 + 0.36 * 2.5)  # the price for long prompts
 
@@ -85,11 +84,12 @@ def test_the_busiest_hour_decides_the_servers(pages):
     assert plan(found, "company-brain")["own"]["servers"] == 2
 
 
-def test_the_answer_respects_the_country_and_who_may_run_it(pages):
+def test_the_answer_respects_the_country(pages):
     found = data(pages, "company-brain")
     p = plan(found, "company-brain")
     assert (p["pick"]["model"], p["pick"]["seller"]) == ("Qwen3.8 27B", "Scaleway")
-    assert plan(found, "company-brain", {"leave": "no"})["pick"]["id"] == FRENCH
+    assert p["own"]["id"] == FRENCH
+    assert p["cheap"] == next(o for o in p["all"] if o["country"] == "France")
 
 
 def test_a_weak_model_is_never_called_strong(pages):
@@ -97,7 +97,7 @@ def test_a_weak_model_is_never_called_strong(pages):
     p = plan(found, "fix-tickets")
     assert p["pick"]["strong"]
     assert all(o["cost"] >= p["pick"]["cost"] for o in p["all"] if o["strong"])
-    assert plan(found, "fix-tickets", {"leave": "no"})["pick"]["strong"] is False
+    assert p["own"]["strong"] is False
     assert next(o for o in p["all"] if o["model"] == "gpt-oss-120b")["strong"] is None
 
 
@@ -108,13 +108,13 @@ def test_every_scenario_is_complete(pages, key):
     shown = text.partition('id="data"')[0]
     assert "[[" not in shown
     assert "$" + "{" not in shown
-    names = {*s["inputs"], *s["choices"], "leave"}
-    assert set(re.findall(r"\{(\w+)\}", s["sentence"])) == names - {k for k, x in s["inputs"].items() if x.get("more")}
-    for name in names:
-        assert f'name="{name}"' in text or s["inputs"][name]["more"]
+    asked = [k for k, x in s["inputs"].items() if not x.get("more")]
+    assert re.findall(r"\{(\w+)\}", s["sentence"]) == asked
+    assert len(asked) == 1  # one question on the page, the rest is in the details
+    assert f'name="{asked[0]}"' in shown
+    assert set(re.findall(r"\{(\w+)\}", s["basis"])) <= set(s["inputs"])
     for job in s["jobs"]:
         assert set(job["times"]) <= set(s["inputs"])
-        assert not job.get("by") or set(job["tokens"]) == set(job["why"]) == set(s["choices"][job["by"]]["options"])
     assert s["need"] in [name for name, _ in data(pages, key)["levels"][s["domain"]]]
     assert f'href="{key}/index.html"' in (pages / "index.html").read_text()
 
@@ -130,3 +130,36 @@ def test_a_site_without_results_still_answers(results, tmp_path, monkeypatch):
     p = plan(data(tmp_path / "site", "migrate-code"), "migrate-code")
     assert p["pick"]["kind"] == "hosted"
     assert "own" not in p
+
+
+def test_the_price_of_a_weaker_model_is_a_minimum():
+    if not shutil.which("node"):
+        pytest.skip("needs Node.js")
+    script = (
+        "const Plan = require(process.argv[1]), s = { period: 'job', unit: 'the job', extra: 'before repairs' };"
+        "console.log(JSON.stringify([false, true].map((strong) => Plan.price({ cost: 2783, strong }, s))));"
+    )
+    done = subprocess.run(["node", "-e", script, publish.WEB / "plan.js"], capture_output=True, text=True, check=True)
+    weak, strong = json.loads(done.stdout)
+    assert weak == {"amount": "At least $2,800", "per": "for the job, before repairs"}
+    assert strong == {"amount": "About $2,800", "per": "for the job"}
+
+
+def test_the_same_model_at_the_same_company_reads_as_two_different_offers(pages):
+    if not shutil.which("node"):
+        pytest.skip("needs Node.js")
+    script = (
+        "const Plan = require(process.argv[1]), data = JSON.parse(require('fs').readFileSync(0));"
+        "const s = data.scenarios['company-brain'], { pick, own } = Plan.options(data, s, Plan.defaults(s));"
+        "console.log(JSON.stringify([pick, own].map((o) => [o.model, o.seller, Plan.name(o), Plan.price(o, s).per])));"
+    )
+    done = subprocess.run(
+        ["node", "-e", script, publish.WEB / "plan.js"],
+        input=json.dumps(data(pages, "company-brain")), capture_output=True, text=True, check=True,
+    )  # fmt: skip
+    service, server = json.loads(done.stdout)
+    assert service[:2] == server[:2] == ["Qwen3.8 27B", "Scaleway"]
+    assert "as a service" in service[2]
+    assert "whole" in server[2]
+    assert service[3].endswith("paid by use")
+    assert server[3].endswith("paid day and night")
