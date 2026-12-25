@@ -90,8 +90,11 @@ The public page shows how strong others found a model, so that you can weigh it 
 
 - **At least as strong as:** pick a domain and a model you know. Setups whose model is clearly weaker are hidden. A model
   stays when its margin of error reaches the level, or when nobody has scored it yet.
-- **Cost for strength:** dollars a month for 100,000 replies, divided by how many of 100 votes the model would win against
-  Claude Opus 5.6. The share of votes follows from the gap between two Arena scores: 1 ÷ (1 + 10^(gap ÷ 400)).
+- **Strength:** how many of 100 votes the model would win against Claude Opus 5.6, when people compare two answers without
+  names. 50 is a tie. The share follows from the gap between two Arena scores: 1 ÷ (1 + 10^(gap ÷ 400)). Agents and
+  general ability have no votes, so they show the public score itself.
+- **Cost for strength:** dollars a month for 100,000 replies, divided by those votes. Claude Opus 5.6 costs $1,400 ÷ 50
+  votes = $28 per vote. Lower is better.
 
 We don't divide by a raw score, because its zero is arbitrary: moving it would change which model wins. Agents and general
 ability therefore have no cost for strength. The number favors cheap and weak models, so set the least strength first.

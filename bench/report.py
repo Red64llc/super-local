@@ -349,7 +349,7 @@ def strengths(names):
     credit = " and ".join(f"[{s['name']}]({s['url']}), {s['license']}" for s in data["sources"].values())
     return [
         *table(["Strength, measured by others", *(d["name"] for d in data["domains"].values())], rows),
-        f"Sources: {credit}. The shares of votes are our estimate from the scores. They are for the full model, mostly with "
+        f"Sources: {credit}. The votes out of 100 are our estimate from the scores. They are for the full model, mostly with "
         "reasoning on, so expect less from a smaller file with reasoning off.",
         "",
     ]

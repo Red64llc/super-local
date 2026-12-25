@@ -8,9 +8,14 @@
   </div>
   <div class="scroll"><table class="versus" id="versus"><thead><tr><th class="name">Setup</th>$head</tr></thead><tbody>$body</tbody></table></div>
   <p class="note">Each setup is one run, so a small difference can be chance.</p>
-  <h3>The services you may use today</h3>
-  <p>Priced for $replies replies a month. Strength and cost for strength: <b id="domain">$domain</b>.</p>
-  <div class="scroll"><table class="versus" id="hosted"><thead><tr><th class="name">[[Hosted service|hosted]]</th><th>$replies replies</th><th>[[Strength|strength]]</th><th>[[Cost for strength|worth]]</th></tr></thead><tbody>$hosted</tbody></table></div>
-  <p class="note"><b>We don't test strength ourselves.</b> Others measured the full models, mostly with reasoning on. We run ours with reasoning off or low, and often in a smaller file, so expect less than the score. Reasoning also makes hosted replies cost more than shown. Scores: $credits. The shares of votes are our estimate from those scores.</p>
+  <h3>Your own server, or a hosted service?</h3>
+  <p>Each row is an AI model and who runs it. First come the setups we tested, which you run yourself. Then come models that a company runs for you, as you may do today. You compare what you pay for $replies replies a month, and how strong the model is in <b id="domain">$domain</b>.</p>
+  <ul class="how" id="votes">
+    <li><b>Strength:</b> people see two answers without names and vote for the better one. We show how many of 100 votes a model would win against $against. 50 is a tie, more is stronger.</li>
+    <li><b>Cost for strength:</b> the monthly cost divided by those votes. $example. Lower means more strength for your money.</li>
+  </ul>
+  <p id="novotes" hidden>There are no votes against $against in this area, so we show the public score itself, and no cost for strength.</p>
+  <div class="scroll"><table class="versus" id="hosted"><thead><tr><th class="name">Model</th><th>Who runs it</th><th>[[Cost a month|bill]]</th><th>[[Strength|strength]]</th><th>[[Cost for strength|worth]]</th></tr></thead><tbody><tr class="group"><th colspan="5">Your own server: the setups tested above</th></tr>$own</tbody><tbody><tr class="group"><th colspan="5">[[Hosted services: you pay per reply|hosted]]</th></tr>$hosted</tbody></table></div>
+  <p class="note"><b>We don't test strength ourselves.</b> Others measured the full models, mostly with reasoning on. We run ours with reasoning off or low, and often in a smaller file, so expect less. Reasoning also makes hosted replies cost more than shown. Scores: $credits. The votes out of 100 are our estimate from those scores.</p>
   <script type="application/json" id="data">$data</script>
 </section>

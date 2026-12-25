@@ -114,9 +114,7 @@ def prices(c, published):
     """Hosted services to compare the cost with. Another open model's price says nothing about this one."""
     return [
         {
-            "name": f"The same model at {p['model'].split(' at ')[-1].split(' on ')[-1]}"
-            if "same_as" in p
-            else p["model"],
+            "name": f"The same model at {p['seller']}" if "same_as" in p else p["model"],
             "reply": report.hosted_reply(p),
             "from": c.break_even(p),
         }
@@ -340,12 +338,12 @@ def strengths(c):
     """The public scores of this model, for its own page."""
     data, shown = guard.load("strength"), []
     for key, s in strength.of(data, c.model["name"]).items():
-        shown.append([data["domains"][key]["name"], s["text"], s["note"]])
-    if all(not note for _, _, note in shown):
+        shown.append([data["domains"][key]["name"], f"{s['text']}, {s['note']}" if s["note"] else s["text"], s["raw"]])
+    if all(not raw for _, _, raw in shown):
         return "<p>Neither of the two sources we may quote has a score for this model yet.</p>"
     return (
-        table(["Strength in", "Score", ""], shown)
-        + f'<p class="note">Scores: {credits(data, dated=True)}. The shares of votes are our estimate from those scores.</p>'
+        table(["Strength in", "Result", "Public score, with its margin of error"], shown)
+        + f'<p class="note">Scores: {credits(data, dated=True)}. The votes out of 100 are our estimate from those scores.</p>'
     )
 
 
@@ -447,17 +445,27 @@ def credits(data, dated=False):
     return " and ".join(out)
 
 
-def hosted(published, data, first):
-    """Hosted services at the same number of replies, so that a reader sees the trade-off with what they use today."""
-    rows, setups = [], {}
-    for i, p in enumerate(published["prices"]):
-        cost = report.hosted_reply(p) * data["replies"]
-        shown = setups[f"hosted-{i}"] = strength.of(data, p.get("same_as", p["model"]), cost)
-        rows.append(
-            f'<tr data-hosted="hosted-{i}"><th class="name">{e(p["model"])}</th><td><span>${cost:,.0f}</span></td>'
-            f"{strength_cells(shown[first])}</tr>"
+def against_hosted(columns, published, data, strengths, first):
+    """The reader's own server beside hosted services, at the same number of replies. Returns the rows, and an example."""
+
+    def row(kind, slug, model, small, runs, cost, shown):
+        text = report.UNKNOWN if cost is None else f"${cost:,.0f}"
+        return (
+            f'<tr data-{kind}="{e(slug)}"><th class="name">{e(model)}<small>{e(small)}</small></th><td>{e(runs)}</td>'
+            f"<td><span>{text}</span></td>{strength_cells(shown[first])}</tr>"
         )
-    return "".join(rows), setups
+
+    own, rows, services, example = [], [], {}, ""
+    for c, slug in columns:
+        cost, runs = c.bill(data["replies"]), f"you, on a rented {gpu(c)}"
+        own.append(row("setup", slug, c.model["name"], precision(c), runs, cost, strengths[slug]))
+    for i, p in enumerate(published["prices"]):
+        cost, slug, model = report.hosted_reply(p) * data["replies"], f"hosted-{i}", p.get("same_as", p["model"])
+        shown = services[slug] = strength.of(data, model, cost)
+        rows.append(row("hosted", slug, model, "", p["seller"], cost, shown))
+        if model == data["against"]:
+            example = f"{model} costs ${cost:,.0f} ÷ 50 votes = {shown[first]['price']}"
+    return "".join(own), "".join(rows), services, example
 
 
 def side_by_side(columns, published):
@@ -522,7 +530,7 @@ def side_by_side(columns, published):
         }
         for c, slug in columns
     }
-    services, more = hosted(published, data, first)
+    own, services, more, example = against_hosted(columns, published, data, strengths, first)
     known = words()
     page = {
         "setups": setups,
@@ -535,7 +543,10 @@ def side_by_side(columns, published):
         "compare.html",
         head=head,
         body="".join(body),
+        own=own,
         hosted=services,
+        against=e(data["against"]),
+        example=e(example),
         replies=f"{data['replies']:,}",
         domain=e(data["domains"][first]["name"]),
         credits=credits(data, dated=True),
