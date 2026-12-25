@@ -1,0 +1,12 @@
+{
+  "purpose": "A model with a better public score for agent work, on the same GPU as the others",
+  "machine": "runpod-l40s",
+  "model": "qwen4-35b-a3b-gguf-q4",
+  "engine": "llama.cpp",
+  "args": [
+    "--ctx-size=65536",
+    "--parallel=32",
+    "--kv-unified",
+    "--n-gpu-layers=all"
+  ]
+}

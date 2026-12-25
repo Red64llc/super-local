@@ -13,6 +13,7 @@ setups change one thing at a time, so that a difference in the results has one l
 | `us-3090-qwen3.8-ollama-4bit` | RTX 3090, Runpod, US | Qwen3.8 27B | Ollama | 4-bit | $0.90 |
 | `us-3090-qwen4-llamacpp-4bit` | RTX 3090, Runpod, US | Qwen4 35B-A3B | llama.cpp | 4-bit | $0.90 |
 | `us-pro6000-gpt-oss-120b-vllm` | RTX PRO 6000, Runpod, US | gpt-oss-120b | vLLM | 4-bit | $4.19 |
+| `us-l40s-qwen4-llamacpp-4bit` | L40S, Runpod, US | Qwen4 35B-A3B | llama.cpp | 4-bit | $1.79 |
 | `us-l40s-gemma4-llamacpp-4bit` | L40S, Runpod, US | Gemma 4 31B | llama.cpp | 4-bit | $1.79 |
 | `us-l40s-nemotron3.5-llamacpp-4bit` | L40S, Runpod, US | Nemotron 3.5 Lightning 30B-A3B | llama.cpp | 4-bit | $1.79 |
 | `us-l40s-kimi-linear-llamacpp-4bit` | L40S, Runpod, US | Kimi Linear 48B-A3B | llama.cpp | 4-bit | $1.79 |
