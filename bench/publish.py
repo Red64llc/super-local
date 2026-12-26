@@ -831,13 +831,14 @@ def ranges(finished, names, minimum, groups):
 
 def open_models_page(columns, limits, url):
     data_, listed = guard.load("strength"), guard.load("open-models")
-    scores, minimum, frontier = data_["scores"][listed["rule"]], listed["minimum"], listed["frontier"]
+    minimum, frontier, strong = listed["minimum"], listed["frontier"], listed["strong"]
+    against = data_["against"]
     finished = listed["finished"]["scores"]
     found, chat = open_models.close(listed, data_)
     tests = {model: open_models.one_test(model, columns, listed, limits) for model in [*found, *chat]}
     limit = limits["max_run_cost_usd"]
 
-    def row(model, says, detail):
+    def row(model, says):
         m, test = listed["models"][model], tests[model]
         cost, server = test["cost"], e(test["server"])
         if test["source"]:
@@ -851,32 +852,38 @@ def open_models_page(columns, limits, url):
             state = "Not tested" + (f"<small>Over our limit of ${limit:.2f}</small>" if cost and cost > limit else "")
         return (
             f'<tr><th class="name"><a href="{e(m["source"])}">{e(model)}</a><small>{e(m["maker"])}</small>'
-            f"<small>{e(m['size'])}</small></th><td>{e(says)}<small>{e(detail)}</small></td>"
+            f"<small>{e(m['size'])}</small></th><td>{says}</td>"
             f"<td>{server}<small>{e(m.get('note', ''))}</small></td><td>{e(price)}</td><td>{state}</td>"
             f"<td>{e(m['license'])}<small>{e(m['limits'])}</small></td></tr>"
         )
 
-    def score(model):
-        s = scores[model]
-        tasks = open_models.more(finished, model, minimum)
-        many = f"about {difference(tasks)} out of 100 than" if tasks else "as many tasks as"
-        return f"Users confirmed {many} with {minimum}. Overall score {s['score']:,.0f}, between {s['low']:,.0f} and {s['high']:,.0f}"
+    def behind(model):
+        out = ""
+        for name, tasks in open_models.gaps(finished, model, strong).items():
+            many = f"{abs(tasks)} {'more' if tasks > 0 else 'fewer'}</b> than" if tasks else "as many</b> as"
+            out += f'<span class="gap"><b>{many} {e(name)}</span>'
+        return out
 
-    def weaker(model):
-        return f"Weaker at agent work. {score(model)}" if model in scores else "No score for agent work yet"
+    def work(model):
+        shown = strength.of(data_, model)
+        cells = "".join(
+            f"<td>{e(shown[d]['text'])}<small>{e(shown[d]['raw'].removeprefix(shown[d]['text'] + ', '))}</small></td>"
+            for d in ("web", "general")
+        )
+        note = f"<small>{'Frontier model' if model in frontier else 'Open model'}</small>"
+        return f'<tr class="{groups.get(model, "open")}"><th class="name">{e(model)}{note}</th>{cells}</tr>'
 
     def areas(model):
         names = [data_["domains"][d]["name"] for d in chat[model]]
-        return f"At least about as strong as {minimum}: {', '.join(names)}"
+        return f"{e(', '.join(names))}<small>At least about as strong as {e(minimum)} there</small>"
 
     over = sum(1 for model in found if (tests[model]["cost"] or 0) > limit)
-    best, top = (max(models, key=lambda model: finished[model]["score"]) for models in (found, frontier))
+    best = max(found, key=lambda model: finished[model]["score"])
+    fewer = [-tasks for tasks in open_models.gaps(finished, best, strong).values()]
     title = "Which open models come close to frontier models?"
     text = (
-        f"{len(found)} open models do agent work about as well as {minimum}, a small model from a frontier lab, or better. "
-        f"Out of 100 tasks, users confirmed about {open_models.more(finished, best, minimum)} more with the best of "
-        f"them, {best}, than with {minimum}. With the best frontier model here, {top}, they confirmed about "
-        f"{open_models.more(finished, top, minimum)} more."
+        f"At agent work, no open model here reaches the strong frontier models. Out of 100 tasks, users confirmed "
+        f"{min(fewer)} to {max(fewer)} fewer with the best open one, {best}, than with {', '.join(strong[:-1])} and {strong[-1]}."
     )
     groups = (
         dict.fromkeys(listed["weaker"], "weaker") | dict.fromkeys(found, "open") | dict.fromkeys(frontier, "frontier")
@@ -889,21 +896,25 @@ def open_models_page(columns, limits, url):
         meta=meta(title, text, "open-models/", url),
         title=e(title),
         story=e(text),
-        ranges=ranges(finished, groups, minimum, groups),
+        ranges=ranges(finished, groups, against, groups),
         finished=e(listed["finished"]["source"]),
         finished_day=e(listed["finished"]["date"]),
         promised=promised,
         promised_day=e(listed["promised_read_on"]),
         minimum=e(minimum),
-        rows="".join(row(m, open_models.beside(scores, finished, m, minimum, frontier), score(m)) for m in found),
-        chat="".join(row(m, areas(m), weaker(m)) for m in chat),
+        against=e(against),
+        example=-open_models.more(finished, best, against),
+        best=e(best),
+        rows="".join(row(m, behind(m)) for m in found),
+        work="".join(work(m) for m in [*strong, *found, *chat, minimum]),
+        chat="".join(row(m, areas(m)) for m in chat),
         over=over,
         count=len(found),
         limit=f"${limit:.2f}",
         prices=e(listed["price_source"]),
         prices_day=e(listed["price_date"]),
         read_on=e(max(m["read_on"] for m in listed["models"].values())),
-        credits=credits(data_, dated=True, domains=[listed["rule"], *listed["also"]]),
+        credits=credits(data_, dated=True, domains=[listed["rule"], *listed["also"], "web", "general"]),
     )
 
 

@@ -12,15 +12,9 @@ def at_least(scores, model, minimum):
     return model in scores and scores[model]["high"] >= scores[minimum]["low"]
 
 
-def beside(scores, finished, model, minimum, frontier):
-    """How a model that passes compares with the models of the frontier labs, in words.
-
-    A frontier model counts as stronger only if both its score and its confirmed tasks say so."""
-    if scores[model]["low"] <= scores[minimum]["high"]:
-        return f"About as strong as {minimum}"
-    above = [name for name in frontier if all(s[name]["low"] > s[model]["high"] for s in (scores, finished))]
-    weaker = f", weaker than {min(above, key=lambda name: scores[name]['score'])}" if above else ""
-    return f"Stronger than {minimum}{weaker}"
+def gaps(finished, model, strong):
+    """How many tasks out of 100 a model is ahead of each strong frontier model, in the order of the list. Behind is below 0."""
+    return {name: more(finished, model, name) for name in strong}
 
 
 def more(finished, model, minimum):

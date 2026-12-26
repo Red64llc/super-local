@@ -31,16 +31,16 @@
     "Gemini 4 Carbon": {"epoch": "Gemini 4 Carbon", "arena": "Gemini 4 Carbon", "level": true},
     "Mistral Large 4": {"epoch": "Mistral Large 4", "arena": "Mistral Large 4", "level": true},
     "Mistral 5 Flash": {"epoch": "Mistral 5 Flash Preview", "arena": "Mistral 5 Flash", "level": true},
-    "Kimi K3.1 Pro": {"epoch": null, "arena": "Kimi K3.1 Pro"},
-    "DeepSeek V4.1 Flash": {"epoch": null, "arena": "DeepSeek-V4.1-Flash-20261214"},
+    "Kimi K3.1 Pro": {"epoch": "Kimi K3.1 Pro", "arena": "Kimi K3.1 Pro"},
+    "DeepSeek V4.1 Flash": {"epoch": "DeepSeek V4.1 Flash 1017", "arena": "DeepSeek-V4.1-Flash-20261214"},
     "MiMo-V2.6-Pro": {"epoch": null, "arena": "MiMo-V2.6-Pro"},
-    "Inkling 2 Small": {"epoch": null, "arena": "Inkling 2 Small"},
-    "GLM-5.3": {"epoch": null, "arena": "GLM-5.3"},
-    "Kimi K3": {"epoch": null, "arena": "Kimi K3"},
-    "Ergo": {"epoch": null, "arena": "Ergo"},
-    "Mistral 5 Nano": {"epoch": null, "arena": "Mistral 5 Nano"},
-    "Hy4": {"epoch": null, "arena": "Hy4"},
-    "GLM-5.4": {"epoch": null, "arena": "GLM-5.4"},
+    "Inkling 2 Small": {"epoch": "Inkling 2 Small", "arena": "Inkling 2 Small"},
+    "GLM-5.3": {"epoch": "GLM-5.3", "arena": "GLM-5.3"},
+    "Kimi K3": {"epoch": "Kimi K3", "arena": "Kimi K3"},
+    "Ergo": {"epoch": "Amazon Ergo", "arena": "Ergo"},
+    "Mistral 5 Nano": {"epoch": "Mistral 5 Nano Preview", "arena": "Mistral 5 Nano"},
+    "Hy4": {"epoch": "Tencent Hy4", "arena": "Hy4"},
+    "GLM-5.4": {"epoch": "GLM-5.4", "arena": "GLM-5.4"},
     "Gemini 4 Neon": {"epoch": "Gemini 4 Neon", "arena": "Gemini 4 Neon"},
     "Gemini 4 Hydrogen": {"epoch": "Gemini 4 Hydrogen", "arena": "Gemini 4 Hydrogen"},
     "GPT-6 Luna": {"epoch": "GPT-6 Luna", "arena": "GPT-6 Luna"}
@@ -79,7 +79,17 @@
       "Claude Opus 4.5": {"score": 1468.6, "low": 1461.2, "high": 1475.9, "as": "Claude Opus 4.5 (20251101)", "date": "2026-12-23"},
       "Gemini 4 Carbon": {"score": 1758.4, "low": 1748.8, "high": 1768.0, "as": "Gemini 4 Carbon (High)", "date": "2026-12-23"},
       "Mistral Large 4": {"score": 1571.5, "low": 1561.8, "high": 1581.2, "as": "Mistral Large 4", "date": "2026-12-23"},
-      "Mistral 5 Flash": {"score": 1656.7, "low": 1642.5, "high": 1670.9, "as": "Mistral 5 Flash (max)", "date": "2026-12-23"}
+      "Mistral 5 Flash": {"score": 1656.7, "low": 1642.5, "high": 1670.9, "as": "Mistral 5 Flash (max)", "date": "2026-12-23"},
+      "Kimi K3.1 Pro": {"score": 1681.6, "low": 1673.6, "high": 1689.5, "as": "Kimi K3.1 Pro (Max)", "date": "2026-12-23"},
+      "DeepSeek V4.1 Flash": {"score": 1700.8, "low": 1690.5, "high": 1711.2, "as": "DeepSeek-V4.1-Flash-20261214 (Max)", "date": "2026-12-23"},
+      "MiMo-V2.6-Pro": {"score": 1624.6, "low": 1618.0, "high": 1631.2, "as": "MiMo-V2.6-Pro", "date": "2026-12-23"},
+      "Inkling 2 Small": {"score": 1638.7, "low": 1621.1, "high": 1656.2, "as": "Inkling 2 Small", "date": "2026-12-23"},
+      "GLM-5.3": {"score": 1620.0, "low": 1613.8, "high": 1626.1, "as": "GLM-5.3 (Max)", "date": "2026-12-23"},
+      "Kimi K3": {"score": 1659.5, "low": 1654.1, "high": 1664.8, "as": "Kimi K3 (Max)", "date": "2026-12-23"},
+      "Ergo": {"score": 1614.1, "low": 1601.6, "high": 1626.5, "as": "Ergo", "date": "2026-12-23"},
+      "Mistral 5 Nano": {"score": 1607.0, "low": 1592.9, "high": 1621.2, "as": "Mistral 5 Nano (max)", "date": "2026-12-23"},
+      "Hy4": {"score": 1651.9, "low": 1643.3, "high": 1660.5, "as": "Hy4", "date": "2026-12-23"},
+      "GLM-5.4": {"score": 1691.7, "low": 1681.4, "high": 1702.0, "as": "GLM-5.4 (Max)", "date": "2026-12-23"}
     },
     "agents": {
       "Qwen3.8 27B": {"score": 1037.2, "low": 1025.1, "high": 1049.2, "as": "Qwen3.8-27B", "date": "2026-12-23"},
@@ -142,7 +152,16 @@
       "Mistral 5 Flash": {"score": 160.1, "low": 157.7, "high": 162.7, "as": "Mistral 5 Flash Preview", "date": "2026-12-25"},
       "Gemini 4 Neon": {"score": 170.9, "low": 167.6, "high": 174.6, "as": "Gemini 4 Neon", "date": "2026-12-25"},
       "Gemini 4 Hydrogen": {"score": 165.6, "low": 163.0, "high": 168.5, "as": "Gemini 4 Hydrogen", "date": "2026-12-25"},
-      "GPT-6 Luna": {"score": 156.9, "low": 155.0, "high": 158.8, "as": "GPT-6 Luna", "date": "2026-12-25"}
+      "GPT-6 Luna": {"score": 156.9, "low": 155.0, "high": 158.8, "as": "GPT-6 Luna", "date": "2026-12-25"},
+      "Kimi K3.1 Pro": {"score": 161.1, "low": 158.8, "high": 163.6, "as": "Kimi K3.1 Pro", "date": "2026-12-25"},
+      "DeepSeek V4.1 Flash": {"score": 158.8, "low": 156.6, "high": 161.1, "as": "DeepSeek V4.1 Flash 1017", "date": "2026-12-25"},
+      "Inkling 2 Small": {"score": 158.5, "low": 155.9, "high": 161.3, "as": "Inkling 2 Small", "date": "2026-12-25"},
+      "GLM-5.3": {"score": 156.8, "low": 154.8, "high": 159.0, "as": "GLM-5.3", "date": "2026-12-25"},
+      "Kimi K3": {"score": 158.4, "low": 156.4, "high": 160.5, "as": "Kimi K3", "date": "2026-12-25"},
+      "Ergo": {"score": 157.2, "low": 155.0, "high": 159.5, "as": "Amazon Ergo", "date": "2026-12-25"},
+      "Mistral 5 Nano": {"score": 157.4, "low": 155.2, "high": 159.9, "as": "Mistral 5 Nano Preview", "date": "2026-12-25"},
+      "Hy4": {"score": 160.3, "low": 158.0, "high": 162.8, "as": "Tencent Hy4", "date": "2026-12-25"},
+      "GLM-5.4": {"score": 157.5, "low": 155.2, "high": 159.9, "as": "GLM-5.4", "date": "2026-12-25"}
     }
   }
 }
