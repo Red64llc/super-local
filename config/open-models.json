@@ -1,0 +1,221 @@
+{
+  "rule": "agents",
+  "minimum": "Claude Haiku 5.5",
+  "frontier": [
+    "Claude Haiku 5.5",
+    "GPT-6.2 Sol",
+    "Gemini 4 Carbon",
+    "Claude Sonnet 5.6",
+    "Claude Opus 5.6",
+    "GPT-6.3 Astra"
+  ],
+  "also": [
+    "chat",
+    "french"
+  ],
+  "gpus": {
+    "H100": {"vram_gb": 80, "price_per_hour": 2.89},
+    "H200": {"vram_gb": 141, "price_per_hour": 5.29},
+    "B200": {"vram_gb": 180, "price_per_hour": 8.99},
+    "B300": {"vram_gb": 288, "price_per_hour": 9.29}
+  },
+  "price_source": "https://www.runpod.io/pricing",
+  "price_date": "2026-12-25",
+  "models": {
+    "Kimi K3.1 Pro": {
+      "maker": "Moonshot AI, China",
+      "size": "2.8 trillion parameters",
+      "license": "Kimi K3.1 Pro License",
+      "limits": "Free for use inside a company. Above $20 million revenue, selling access to the model needs an agreement, and a product must show the model's name.",
+      "source": "https://huggingface.co/moonshotai/Kimi-K3.1-PRO",
+      "read_on": "2026-12-25",
+      "gpu": "B300",
+      "count": 8,
+      "server_source": "https://recipes.vllm.ai/moonshotai/Kimi-K3.1-Pro"
+    },
+    "DeepSeek V4.1 Flash": {
+      "maker": "DeepSeek, China",
+      "size": "552 billion parameters, plus 196 billion in memory tables",
+      "license": "MIT",
+      "limits": "No limits on use in a business.",
+      "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash",
+      "read_on": "2026-12-25",
+      "gpu": "H200",
+      "count": 4,
+      "server_source": "https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash",
+      "note": "Part of the model then sits in the server's ordinary memory."
+    },
+    "Mistral 5 Flash": {
+      "maker": "Mistral AI, France",
+      "size": "422 billion parameters",
+      "license": "Mistral Ecosystem Open-Weight 5",
+      "limits": "Free to use, but a company with over $1 billion revenue, or one that sells access to the model, needs a paid license.",
+      "source": "https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "read_on": "2026-12-25",
+      "gpu": "B200",
+      "count": 2,
+      "server_source": "https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "note": "A preview."
+    },
+    "MiMo-V2.6-Pro": {
+      "maker": "Xiaomi, China",
+      "size": "1 trillion parameters",
+      "license": "MIT",
+      "limits": "No limits on use in a business.",
+      "source": "https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Pro-RL",
+      "read_on": "2026-12-25",
+      "gpu": "H200",
+      "count": 8,
+      "server_source": "https://recipes.vllm.ai/XiaomiMiMo/MiMo-V2.6-Pro-RL"
+    },
+    "Inkling 2 Small": {
+      "maker": "Thinking Machines, US",
+      "size": "594 billion parameters",
+      "license": "Apache 2.0",
+      "limits": "No limits on use in a business.",
+      "source": "https://huggingface.co/thinkingmachines/Inkling-2-Small",
+      "read_on": "2026-12-25",
+      "gpu": "B300",
+      "count": 2,
+      "server_source": "https://huggingface.co/thinkingmachines/Inkling-2-Small"
+    },
+    "GLM-5.3": {
+      "maker": "Z.ai, China",
+      "size": "753 billion parameters",
+      "license": "GLM-5.3 License",
+      "limits": "No limits on use in a business, except for companies that sell access to models and earn over $10 billion.",
+      "source": "https://huggingface.co/zai-org/GLM-5.3",
+      "read_on": "2026-12-25",
+      "gpu": "H200",
+      "count": 8,
+      "server_source": "https://recipes.vllm.ai/zai-org/GLM-5.3"
+    },
+    "Kimi K3": {
+      "maker": "Moonshot AI, China",
+      "size": "2.8 trillion parameters",
+      "license": "Kimi K3 License",
+      "limits": "Free for use inside a company. Above $20 million revenue, selling access to the model needs an agreement, and a product must show the model's name.",
+      "source": "https://huggingface.co/moonshotai/Kimi-K3",
+      "read_on": "2026-12-25",
+      "gpu": "B300",
+      "count": 8,
+      "server_source": "https://recipes.vllm.ai/moonshotai/Kimi-K3"
+    },
+    "Qwen4 35B-A3B": {
+      "maker": "Alibaba, China",
+      "size": "35 billion parameters",
+      "license": "Apache 2.0",
+      "limits": "No limits on use in a business.",
+      "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+      "read_on": "2026-12-25"
+    },
+    "Ergo": {
+      "maker": "Amazon, US",
+      "size": "1.1 trillion parameters",
+      "license": "Amazon Ergo Open-Weights License",
+      "limits": "Free to use under Amazon's rules of use. Selling access to the model above $20 million revenue needs an agreement.",
+      "source": "https://awslabs.github.io/accelerated-compute-tutorials/ai-infra/model-recipes/ergo/",
+      "read_on": "2026-12-25",
+      "gpu": "B200",
+      "count": 8,
+      "server_source": "https://awslabs.github.io/accelerated-compute-tutorials/ai-infra/model-recipes/ergo/"
+    },
+    "Mistral 5 Nano": {
+      "maker": "Mistral AI, France",
+      "size": "95 billion parameters",
+      "license": "Mistral Ecosystem Open-Weight 5",
+      "limits": "Free to use, but a company with over $1 billion revenue, or one that sells access to the model, needs a paid license.",
+      "source": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "read_on": "2026-12-25",
+      "gpu": "H100",
+      "count": 1,
+      "server_source": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "note": "A preview. Our next test in France, once the engine supports it."
+    },
+    "Qwen3.8 27B": {
+      "maker": "Alibaba, China",
+      "size": "27 billion parameters",
+      "license": "Apache 2.0",
+      "limits": "No limits on use in a business.",
+      "source": "https://huggingface.co/Qwen/Qwen3.8-27B-FP8",
+      "read_on": "2026-12-25"
+    },
+    "Gemma 4 31B": {
+      "maker": "Google, US",
+      "size": "31 billion parameters",
+      "license": "Apache 2.0",
+      "limits": "No limits on use in a business.",
+      "source": "https://huggingface.co/unsloth/gemma-4-31B-it-GGUF",
+      "read_on": "2026-12-25"
+    },
+    "Mistral Large 4": {
+      "maker": "Mistral AI, France",
+      "size": "1 trillion parameters",
+      "license": "Mistral Ecosystem Open-Weight",
+      "limits": "Free to use, but a company that sells access to the model needs a paid license.",
+      "source": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B",
+      "read_on": "2026-12-25",
+      "note": "Its maker's example uses 8 GPUs. We found no statement of which kind."
+    },
+    "Hy4": {
+      "maker": "Tencent, China",
+      "size": "770 billion parameters",
+      "license": "Tencent Hy License",
+      "limits": "Free to use, but a company that sells access to the model needs an agreement above $50 million revenue or 100 million users a month.",
+      "source": "https://huggingface.co/tencent/Hy4",
+      "read_on": "2026-12-26",
+      "gpu": "H200",
+      "count": 8,
+      "server_source": "https://neurohive.io/en/news/hy4-tencent-open-weights-770b/",
+      "note": "Its maker names 8 GPUs, but not which kind. This kind has enough memory."
+    },
+    "GLM-5.4": {
+      "maker": "Z.ai, China",
+      "size": "754 billion parameters",
+      "license": "GLM-5.4 License",
+      "limits": "No limits on use in a business, except for companies that sell access to models and earn over $1 billion.",
+      "source": "https://huggingface.co/zai-org/GLM-5.4",
+      "read_on": "2026-12-26",
+      "gpu": "H200",
+      "count": 8,
+      "server_source": "https://recipes.vllm.ai/zai-org/GLM-5.4"
+    }
+  },
+  "finished": {
+    "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/viewer/agent_task_outcome_explicit",
+    "date": "2026-12-23",
+    "scores": {
+      "GPT-6.3 Astra": {"score": 0.238444, "low": 0.206747, "high": 0.270142},
+      "Claude Opus 5.6": {"score": 0.209216, "low": 0.181, "high": 0.237432},
+      "Gemini 4 Carbon": {"score": 0.184998, "low": 0.174841, "high": 0.195156},
+      "Claude Sonnet 5.6": {"score": 0.183937, "low": 0.153262, "high": 0.214612},
+      "GPT-6.2 Sol": {"score": 0.075702, "low": 0.046269, "high": 0.105135},
+      "Claude Haiku 5.5": {"score": 0.011677, "low": -0.010823, "high": 0.034177},
+      "DeepSeek V4.1 Flash": {"score": 0.088795, "low": 0.063087, "high": 0.114504},
+      "Hy4": {"score": 0.059148, "low": 0.04275, "high": 0.075545},
+      "MiMo-V2.6-Pro": {"score": 0.057631, "low": 0.045351, "high": 0.06991},
+      "Kimi K3.1 Pro": {"score": 0.054853, "low": 0.034344, "high": 0.075362},
+      "GLM-5.4": {"score": 0.053095, "low": 0.020536, "high": 0.085653},
+      "GLM-5.3": {"score": 0.042544, "low": 0.020934, "high": 0.064154},
+      "Kimi K3": {"score": 0.038695, "low": 0.023096, "high": 0.054294},
+      "Inkling 2 Small": {"score": 0.037042, "low": 0.022629, "high": 0.051456},
+      "Mistral 5 Flash": {"score": 0.026058, "low": -0.00727, "high": 0.059386},
+      "Qwen4 35B-A3B": {"score": 0.024182, "low": -0.008921, "high": 0.057285},
+      "Ergo": {"score": 0.001288, "low": -0.026929, "high": 0.029506},
+      "Mistral 5 Nano": {"score": -0.034299, "low": -0.063847, "high": -0.004751},
+      "Qwen3.8 27B": {"score": -0.011428, "low": -0.031871, "high": 0.009014},
+      "Mistral Large 4": {"score": -0.022882, "low": -0.064228, "high": 0.018463},
+      "Gemini 3.1 Pro": {"score": -0.051352, "low": -0.099401, "high": -0.003304},
+      "GPT-6 Luna, little thinking": {"score": -0.145127, "low": -0.154204, "high": -0.136049}
+    }
+  },
+  "weaker": [
+    "Gemini 3.1 Pro",
+    "GPT-6 Luna, little thinking"
+  ],
+  "promised": [
+    {"name": "Kimi K3.2 Flash", "maker": "Moonshot AI, China", "source": "https://digialps.com/kimi-k3-2-flash-price-1m-context-weights-pending/"},
+    {"name": "MiniMax-M4", "maker": "MiniMax, China", "source": "https://ai-tldr.dev/models/minimax-m4/"}
+  ],
+  "promised_read_on": "2026-12-22"
+}

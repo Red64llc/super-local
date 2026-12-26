@@ -77,6 +77,9 @@ The scenarios are in [`config/scenarios.json`](../config/scenarios.json): a new 
 A second page compares every setup. You can filter and sort, and the address keeps your choices, so a link shows others the
 same view. A filter appears only when the setups differ in it.
 
+A third page lists the open models that come close to frontier models. The rule, licenses and servers are in
+[`config/open-models.json`](../config/open-models.json), and the scores in `config/strength.json`.
+
 `uv run bench publish` then commits the new result files, and nothing else, and pushes them to `main`. It shows what it
 will send and asks first. It refuses a file that seems to hold a key, an IP or email address, or a personal folder.
 
