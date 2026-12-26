@@ -206,6 +206,9 @@
       "Qwen3.8 27B": {"score": -0.011428, "low": -0.031871, "high": 0.009014},
       "Mistral Large 4": {"score": -0.022882, "low": -0.064228, "high": 0.018463},
       "Gemini 3.1 Pro": {"score": -0.051352, "low": -0.099401, "high": -0.003304},
+      "Gemini 4 Neon": {"score": 0.194324, "low": 0.172777, "high": 0.215871},
+      "Gemini 4 Hydrogen": {"score": 0.154348, "low": 0.134782, "high": 0.173914},
+      "GPT-6 Luna": {"score": -0.005809, "low": -0.013118, "high": 0.0015},
       "GPT-6 Luna, little thinking": {"score": -0.145127, "low": -0.154204, "high": -0.136049}
     }
   },

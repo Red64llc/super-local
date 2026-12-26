@@ -40,7 +40,10 @@
     "Ergo": {"epoch": null, "arena": "Ergo"},
     "Mistral 5 Nano": {"epoch": null, "arena": "Mistral 5 Nano"},
     "Hy4": {"epoch": null, "arena": "Hy4"},
-    "GLM-5.4": {"epoch": null, "arena": "GLM-5.4"}
+    "GLM-5.4": {"epoch": null, "arena": "GLM-5.4"},
+    "Gemini 4 Neon": {"epoch": "Gemini 4 Neon", "arena": "Gemini 4 Neon"},
+    "Gemini 4 Hydrogen": {"epoch": "Gemini 4 Hydrogen", "arena": "Gemini 4 Hydrogen"},
+    "GPT-6 Luna": {"epoch": "GPT-6 Luna", "arena": "GPT-6 Luna"}
   },
   "scores": {
     "chat": {
@@ -98,7 +101,10 @@
       "Ergo": {"score": 1085.6, "low": 1069.2, "high": 1102.0, "as": "Ergo", "date": "2026-12-22"},
       "Mistral 5 Nano": {"score": 1083.3, "low": 1067.0, "high": 1099.6, "as": "Mistral 5 Nano (max)", "date": "2026-12-22"},
       "Hy4": {"score": 1146.5, "low": 1136.4, "high": 1156.6, "as": "Hy4", "date": "2026-12-22"},
-      "GLM-5.4": {"score": 1133.9, "low": 1114.4, "high": 1153.4, "as": "GLM-5.4 (Max)", "date": "2026-12-22"}
+      "GLM-5.4": {"score": 1133.9, "low": 1114.4, "high": 1153.4, "as": "GLM-5.4 (Max)", "date": "2026-12-22"},
+      "Gemini 4 Neon": {"score": 1336.8, "low": 1320.3, "high": 1353.3, "as": "Gemini 4 Neon (xHigh)", "date": "2026-12-22"},
+      "Gemini 4 Hydrogen": {"score": 1265.3, "low": 1250.4, "high": 1280.2, "as": "Gemini 4 Hydrogen (xHigh)", "date": "2026-12-22"},
+      "GPT-6 Luna": {"score": 1092.0, "low": 1087.5, "high": 1096.5, "as": "GPT-6 Luna (Max)", "date": "2026-12-22"}
     },
     "french": {
       "Qwen3.8 27B": {"score": 1460.2, "low": 1443.4, "high": 1476.9, "as": "Qwen3.8-27B", "date": "2026-12-24"},
@@ -133,7 +139,10 @@
       "Claude Opus 4.5": {"score": 151.1, "low": 149.6, "high": 152.7, "as": "Claude Opus 4.5", "date": "2026-12-25"},
       "Gemini 4 Carbon": {"score": 169.6, "low": 166.6, "high": 173.1, "as": "Gemini 4 Carbon", "date": "2026-12-25"},
       "Mistral Large 4": {"score": 153.9, "low": 151.3, "high": 156.5, "as": "Mistral Large 4", "date": "2026-12-25"},
-      "Mistral 5 Flash": {"score": 160.1, "low": 157.7, "high": 162.7, "as": "Mistral 5 Flash Preview", "date": "2026-12-25"}
+      "Mistral 5 Flash": {"score": 160.1, "low": 157.7, "high": 162.7, "as": "Mistral 5 Flash Preview", "date": "2026-12-25"},
+      "Gemini 4 Neon": {"score": 170.9, "low": 167.6, "high": 174.6, "as": "Gemini 4 Neon", "date": "2026-12-25"},
+      "Gemini 4 Hydrogen": {"score": 165.6, "low": 163.0, "high": 168.5, "as": "Gemini 4 Hydrogen", "date": "2026-12-25"},
+      "GPT-6 Luna": {"score": 156.9, "low": 155.0, "high": 158.8, "as": "GPT-6 Luna", "date": "2026-12-25"}
     }
   }
 }

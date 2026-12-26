@@ -16,7 +16,7 @@ from string import Template
 
 from rich.prompt import Confirm
 
-from . import go, guard, load, open_models, report, scenarios, strength
+from . import costs, go, guard, load, open_models, report, scenarios, strength
 from .game import COLORS, SHIRTS, SKIN
 from .paths import ROOT
 
@@ -112,20 +112,23 @@ def story(c):
     return f"At {miss['users']}, {why}."
 
 
-def prices(c, published):
-    """Hosted services to compare the cost with. Another open model's price says nothing about this one."""
-    return [
-        {
-            "name": f"The same model at {p['seller']}" if "same_as" in p else p["model"],
-            "reply": report.hosted_reply(p),
-            "from": c.break_even(p),
-        }
+def renting(c, published):
+    """From how many replies a month this server costs less than a service. Another open model's price says nothing here."""
+    rows = [
+        [
+            f"The same model at {p['seller']}" if "same_as" in p else p["model"],
+            f"${report.hosted_reply(p) * 1000:,.2f}",
+            c.break_even(p).partition(" to ")[0],
+        ]
         for p in published["prices"]
         if p.get("same_as", c.model["name"]) == c.model["name"]
     ]
+    return table(
+        ["Service", "1,000 replies", "Renting costs less"], sorted(rows, key=lambda r: float(r[1][1:]), reverse=True)
+    )
 
 
-def data(c, published):
+def data(c):
     """The numbers the page's script needs."""
     return {
         "levels": [
@@ -143,10 +146,7 @@ def data(c, published):
         "best": c.best["users"] if c.best else None,
         "share": load.SHARE,
         "limit": load.PER_TOKEN_S,
-        "monthly": c.monthly,
-        "capacity": c.replies_per_month,
-        "hosted": prices(c, published),
-        "words": {word: words()[word] for word in ("limits", "hour", "own")},
+        "words": {word: words()[word] for word in ("limits", "hour")},
         "skin": SKIN,
         "shirts": SHIRTS,
     }
@@ -306,6 +306,7 @@ def facts(c):
 def table(header, rows):
     same = {"Test": None, "Users at once": "crowd", "Within limits": "limits", "Whole reply, median s": "median"}
     same |= {"First token, median s": "first", "First token, 95% s": "p95"}
+    same |= {"1,000 replies": "reply", "Renting costs less": "even"}
     same |= {"Per token, median ms": "token", "Per token, 95% ms": "p95"}
     head = "".join(f"<th>{explain(h, same.get(h))}</th>" for h in header)
     body = "".join("<tr>" + "".join(f"<td>{e(cell)}</td>" for cell in row) + "</tr>" for row in rows)
@@ -406,13 +407,17 @@ def run_page(c, slug, published, url):
         story=e(text),
         day=e(c.result["date"]),
         picture=picture(stack(c)),
-        data=inline(data(c, published)),
+        data=inline(data(c)),
         limit_s=f"{load.FIRST_TOKEN_S:g}",
         share=f"{load.SHARE:.0%}",
         limit_ms=f"{load.PER_TOKEN_S * 1000:.0f}",
         stopwatch=stopwatch(c),
         agents=agents(c),
         monthly=f"${c.monthly:,.0f}",
+        renting=renting(c, published),
+        capacity=f"It can finish about {c.replies_per_month / 1e6:.1f} million replies a month, if it is always busy."
+        if c.replies_per_month
+        else "",
         standard=f"{report.STANDARD_INPUT:,} tokens in and {report.STANDARD_OUTPUT} out",
         facts=facts(c),
         complexity=c.provider["complexity"],
@@ -477,30 +482,7 @@ def credits(data, dated=False, domains=None):
     return " and ".join(out)
 
 
-def against_hosted(columns, published, data, strengths, first):
-    """A server the reader rents beside hosted services, at the same number of replies. Returns the rows, and an example."""
-
-    def row(kind, slug, model, small, runs, cost, shown):
-        text = report.UNKNOWN if cost is None else f"${cost:,.0f}"
-        return (
-            f'<tr data-{kind}="{e(slug)}"><th class="name">{e(model)}<small>{e(small)}</small></th><td>{e(runs)}</td>'
-            f"<td><span>{text}</span></td>{strength_cells(shown[first])}</tr>"
-        )
-
-    own, rows, services, example = [], [], {}, ""
-    for c, slug in columns:
-        cost, runs = c.bill(data["replies"]), f"you, on a rented {gpu(c)}"
-        own.append(row("setup", slug, c.model["name"], precision(c), runs, cost, strengths[slug]))
-    for i, p in enumerate(published["prices"]):
-        cost, slug, model = report.hosted_reply(p) * data["replies"], f"hosted-{i}", p.get("same_as", p["model"])
-        shown = services[slug] = strength.of(data, model, cost)
-        rows.append(row("hosted", slug, model, "", p["seller"], cost, shown))
-        if model == data["against"]:
-            example = f"{model} costs ${cost:,.0f} ÷ 50 votes = {shown[first]['price']}"
-    return "".join(own), "".join(rows), services, example
-
-
-def side_by_side(columns, published):
+def side_by_side(columns):
     """One row per setup. The page's script (compare.js) filters and sorts the rows, and ticks the best of those shown."""
     data = guard.load("strength")
     first = next(iter(data["domains"]))
@@ -571,11 +553,10 @@ def side_by_side(columns, published):
         }
         for c, slug in columns
     }
-    own, services, more, example = against_hosted(columns, published, data, strengths, first)
     known = words()
     page = {
         "setups": setups,
-        "strengths": strengths | more,
+        "strengths": strengths,
         "domains": [[key, d["name"]] for key, d in data["domains"].items()],
         "levels": strength.levels(data),
         "words": {w: known[w] for w in ("sovereign", "maker", "crowd", "month", "strength", "least")},
@@ -584,10 +565,7 @@ def side_by_side(columns, published):
         "compare.html",
         head=head,
         body="".join(body),
-        own=own,
-        hosted=services,
         against=e(data["against"]),
-        example=e(example),
         replies=f"{data['replies']:,}",
         domain=e(data["domains"][first]["name"]),
         credits=credits(data, dated=True),
@@ -651,29 +629,144 @@ def scenario_page(key, data, url):
     )
 
 
-def first_page(data, columns, url):
-    title = "What do you want AI to do for your company?"
-    cards = "".join(
-        f'<a class="scenario" data-scenario="{e(key)}" href="{e(key)}/index.html"><h2>{e(s["title"])}</h2>'
-        f'<p>{e(s["example"])}</p><p class="answer-label">Our answer today</p>'
-        '<p class="short"></p><p class="own"></p><b>See why, and use your numbers</b></a>'
+def lessons(best, offers, finished, minimum):
+    """What the chart shows, in words. tests/test_costs.py fails when a new result or price makes one of them untrue."""
+    by_name = {o["model"]: o for o in offers}
+    small, strong, same = by_name[minimum], by_name["Claude Sonnet 5.6"], by_name.get(best["model"])
+    out = [
+        f"<b>A small frontier model costs about the same as our best rented server.</b> {e(minimum)} costs "
+        f"${small['usd']:.2f} for {costs.STEPS:,} steps. The server costs ${best['usd']:.2f}, but only if it works day and night.",
+        f"<b>The strongest models cost far more, and finish more.</b> {e(strong['model'])} costs about "
+        f"{strong['usd'] / best['usd']:.0f} times as much as the full server, and finishes about "
+        f"{open_models.more(finished, strong['model'], best['model'])} more of 100 tasks.",
+    ]
+    if same:
+        out.append(
+            f"<b>The same open model costs less as a service.</b> {e(same['seller'])} asks ${same['usd']:.2f} "
+            "for the same steps."
+        )
+    return "".join(f"<li>{text}</li>" for text in out)
+
+
+def how_busy(best, offers, finished):
+    """For each service: how busy the rented server must be to cost less, and what its model finishes less, or more."""
+    rows = []
+    for o in sorted(offers, key=lambda o: -o["usd"]):
+        steps = costs.turn(best, o)
+        share = steps / best["capacity"] * 100 if steps else 100
+        said = "<b>Never</b><small>costs less than a full server</small>"
+        if steps:
+            busy = "less than 1%" if share < 1 else f"{share:.0f}%"
+            said = f"<b>{busy} busy</b><small>from {report.number(round(steps, -3))} steps a month</small>"
+        less = open_models.more(finished, best["model"], o["model"])
+        many = f"{abs(less)} {'more' if less > 0 else 'fewer'}" if less else "as many tasks"
+        note = "the same model" if o["model"] == best["model"] else f"The rented model finishes {many}"
+        rows.append(
+            f'<li class="{"" if steps else "never"}"><span>{e(o["model"])}<small>{note}</small></span>'
+            f'<i style="--share:{share:.1f}%"></i><span>{said}</span></li>'
+        )
+    return "".join(rows)
+
+
+def charts(best, offers, listed):
+    """Cost beside strength, for a wide screen and for a phone, which has room for fewer names. Also how many each shows."""
+    finished, minimum = listed["finished"]["scores"], listed["minimum"]
+
+    def point(model, usd, kind, lines=None, **more):
+        tasks = {k: (finished[model][k] - finished[minimum]["score"]) * 100 for k in ("low", "score", "high")}
+        short = model.removeprefix("Claude ").removesuffix("-A3B")
+        return {"model": model, "usd": usd, "kind": kind, "lines": lines or [short]} | tasks | more
+
+    points = [point(best["model"], best["usd"], "rented", ["Rented server,", "always busy"], idle=best["usd"] * 10)]
+    points += [point(o["model"], o["usd"], "open" if o["open"] else "frontier") for o in offers]
+    low, high = math.floor(min(p["low"] for p in points) / 10), math.ceil(max(p["high"] for p in points) / 10)
+    scale = [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]
+    top = next(usd for usd in scale if usd >= max(p.get("idle", p["usd"]) for p in points))
+    prices = [usd for usd in scale if usd <= top]
+    same = {"steps": range(low * 10, high * 10 + 1, 10), "prices": prices, "compare": minimum}
+    few = [p for p in points if p["model"] in (best["model"], *listed["frontier"])]
+    return {
+        "chart": costs.scatter(points, wide=1000, tall=560, marks=prices, **same),
+        "phone": costs.scatter(
+            few, wide=390, tall=620, marks=[p for p in prices if p in (0.2, 1, 10, 100, 1000)], **same
+        ),
+        "few": len({p["model"] for p in few}),
+        "all": len({p["model"] for p in points}),
+    }
+
+
+def cost_and_strength(columns, published):
+    """The parts of the first page about cost: the chart beside strength, and how busy a rented server must be."""
+    listed = guard.load("open-models")
+    finished, minimum = listed["finished"]["scores"], listed["minimum"]
+    servers = [s for s in costs.rented(columns) if s["model"] in finished]
+    if not servers:
+        return '<section id="cost"><h2>Cost beside strength</h2><p>No server has been tested with agents yet.</p></section>'
+    best = servers[0]
+    level, offers = best["level"], costs.services(published, best["level"], finished)
+    everything = offers + [s | {"seller": f"you, on a rented {s['gpu']}, always busy"} for s in servers]
+    rows = [
+        [o["model"], o["seller"], f"${o['usd']:,.2f}", costs.signed(open_models.more(finished, o["model"], minimum))]
+        for o in sorted(everything, key=lambda o: o["usd"])
+    ]
+    pages = {}  # the oldest day, when we read a seller's prices on several
+    for o in offers:
+        page = o["seller"], o["price"]["source"]
+        pages[page] = min(o["price"]["read_on"], pages.get(page, "9"))
+    return fill(
+        "costs.html",
+        **charts(best, offers, listed),
+        points=lessons(best, offers, finished, minimum),
+        table=table(["Model", "Who runs it", f"{costs.STEPS:,} steps", "Finished tasks"], rows),
+        minimum=e(minimum),
+        rows=how_busy(best, offers, finished),
+        model=e(best["model"]),
+        gpu=e(best["gpu"]),
+        run=e(best["slug"]),
+        monthly=f"${best['monthly']:,.0f}",
+        capacity=f"{best['capacity'] / 1e6:.1f} million",
+        one=f"{round(best['one_agent'], -4):,.0f}",
+        agents=level["users"],
+        input=report.number(round(level["input_tokens"], -2)),
+        again=f"{level['cached_tokens'] / level['input_tokens']:.0%}",
+        output=report.number(level["output_tokens"]),
+        finished=e(listed["finished"]["source"]),
+        finished_day=e(listed["finished"]["date"]),
+        sellers=", ".join(
+            f'<a href="{e(address)}">{e(seller)}</a> (read {e(day)})'
+            for (seller, address), day in sorted(pages.items())
+        ),
+    )
+
+
+def first_page(data, columns, published, url):
+    # Plain links, which the page's script replaces with the conclusions.
+    links = "".join(
+        f'<a class="row" href="{e(key)}/index.html"><h2>{e(s["title"])}</h2></a>'
         for key, s in data["scenarios"].items()
     )
+    title = "Rent a GPU, or stay with Claude, GPT and Gemini?"
     count = tested(columns)
-    text = (
-        f"Pick a scenario and get one clear answer: a hosted service or a server you rent, and what it costs. {count}."
-    )
+    text = "We rented GPUs, ran open models on them, and compared the bill for the same work with the services of AI companies."
+    listed = guard.load("open-models")
     return fill(
         "index.html",
         meta=meta(title, text, "", url),
         title=e(title),
+        story=e(text),
+        scenarios=links,
         count=e(count),
-        scenarios=cards,
+        runs=len(list(report.RESULTS.glob("*.json"))),
+        models=len({c.model["name"] for c, _ in columns}),
+        found=len(open_models.close(listed, guard.load("strength"))[0]),
+        minimum=e(listed["minimum"]),
+        costs=cost_and_strength(columns, published),
+        credits=credits(guard.load("strength"), domains={s["domain"] for s in data["scenarios"].values()}),
         data=inline(data),
     )
 
 
-def comparison_page(columns, older, published, url):
+def comparison_page(columns, older, url):
     done = {c.name for c, _ in columns}
     waiting = [guard.configuration(p.stem) for p in sorted(guard.CONFIGS.glob("*.json")) if p.stem not in done]
     count = tested(columns)
@@ -687,7 +780,7 @@ def comparison_page(columns, older, published, url):
         title=e(title),
         count=e(count),
         cards="".join(card(c, slug) for c, slug in columns) or "<p>Nothing has been tested yet.</p>",
-        versus=side_by_side(columns, published) if len(columns) > 1 else "",
+        versus=side_by_side(columns) if len(columns) > 1 else "",
         waiting="".join(
             f"<li><b>{e(w['model']['name'])}, {e(w['model']['precision'].split(' (')[0])}</b>"
             f"{e(ENGINES.get(w['engine'], w['engine']))} on {e(w['machine']['gpu'])} "
@@ -699,10 +792,6 @@ def comparison_page(columns, older, published, url):
     )
 
 
-def signed(number):
-    return f"+{number}" if number > 0 else f"\u2212{-number}" if number else "0"
-
-
 def ranges(finished, names, minimum, groups):
     """How many more tasks out of 100 each model finishes than `minimum`, with its margin of error, on one marked scale."""
     base, step = finished[minimum]["score"], 10
@@ -711,10 +800,10 @@ def ranges(finished, names, minimum, groups):
     low = math.floor(min(p["low"] for p in points.values()) / step) * step
     high = math.ceil(max(p["high"] for p in points.values()) / step) * step
 
-    def at(value):
-        return f"{(value - low) / (high - low) * 100:.2f}%"
+    def at(tasks):
+        return f"{(tasks - low) / (high - low) * 100:.2f}%"
 
-    ticks = "".join(f'<b style="left:{at(t)}">{signed(t)}</b>' for t in range(low, high + 1, step))
+    ticks = "".join(f'<b style="left:{at(t)}">{costs.signed(t)}</b>' for t in range(low, high + 1, step))
     out = [f'<li class="scale" aria-hidden="true"><span></span><i>{ticks}</i></li>']
     for model in shown:
         p = points[model]
@@ -722,7 +811,7 @@ def ranges(finished, names, minimum, groups):
         out.append(
             f'<li class="{groups[model]}"><span>{e(model)}{note}</span><i style="--low:{at(p["low"])};'
             f'--score:{at(p["score"])};--high:{at(p["high"])}"></i>'
-            f"<b>{signed(open_models.more(finished, model, minimum))}</b></li>"
+            f"<b>{costs.signed(open_models.more(finished, model, minimum))}</b></li>"
         )
     return f'<ul class="ranges" style="--zero:{at(0)};--steps:{(high - low) // step}">{"".join(out)}</ul>'
 
@@ -820,7 +909,7 @@ def build(folder=None, url=""):
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
-    for name_ in ("style.css", "run.js", "info.js", "compare.js", "plan.js", "scenario.js"):
+    for name_ in ("style.css", "run.js", "info.js", "compare.js", "plan.js", "row.js", "scenario.js"):
         shutil.copy(WEB / name_, folder / name_)
     shown, older, pages = [], [], {}
     for path, result in zip(paths, results, strict=True):
@@ -832,10 +921,10 @@ def build(folder=None, url=""):
         (shown if newest[result["config"]] is result else older).append((c, path.stem))
     first = folder / "index.html"
     data_ = scenarios.page_data(shown, published, limits)
-    first.write_text(first_page(data_, shown, url), encoding="utf-8")
+    first.write_text(first_page(data_, shown, published, url), encoding="utf-8")
     others = {key: scenario_page(key, data_, url) for key in data_["scenarios"]}
     others |= {
-        "compare": comparison_page(shown, older, published, url),
+        "compare": comparison_page(shown, older, url),
         "open-models": open_models_page(shown, limits, url),
     }
     for key, text in others.items():

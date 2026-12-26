@@ -8,45 +8,54 @@ $meta
 </head>
 <body>
 <header class="front">
-  <p class="top"><span>super-local</span> <a href="$repository">Code</a></p>
+  <nav class="top"><span>super-local</span> <span><a href="open-models/index.html">Open models</a> <a href="compare/index.html">Our tests</a> <a href="$repository">Code</a></span></nav>
   <h1>$title</h1>
-  <p class="story">Pick what comes closest. You get one clear answer first, then the reasons, then every number.</p>
-  <div class="scenarios">$scenarios</div>
+  <p class="story">$story</p>
+  <div class="rows" id="rows">$scenarios</div>
+  <p class="note">Estimates from prices, our speed tests and published studies. Nobody has run these exact jobs. The time of the people who look after a server is not in the price.</p>
 </header>
 <main>
-<section class="feel">
-  <div>
-    <h2>Three questions decide most of it</h2>
-    <ol class="how">
-      <li><b>May an AI company receive your text?</b> If not, rent a server and run the AI on it yourself.</li>
-      <li><b>How strong must the model be?</b> Writing software needs a stronger model than summing up a page.</li>
-      <li><b>How busy will it be?</b> A server you rent costs the same day and night, so it pays off only when it is busy.</li>
-    </ol>
-  </div>
-  <div>
-    <h2>What we know, and what we don't</h2>
-    <p>We rent servers and measure them ourselves: $count. The answers above are calculated from those tests, public prices and published studies. Nobody has run these exact jobs.</p>
-    <p><a class="go" href="compare/index.html">See every setup we tested</a></p>
-    <p><a href="open-models/index.html">Which open models come close to frontier models?</a></p>
+$costs
+<section id="sure">
+  <h2>How sure we are</h2>
+  <div class="facts">
+    <div><h3>We measured this</h3><ul class="dots">
+      <li>The speed of $models open models on GPUs we rented, in $runs runs.</li>
+      <li>How many chats and agents one server can handle at once.</li>
+    </ul></div>
+    <div><h3>We took this from others</h3><ul class="dots">
+      <li>Prices, from the sellers' own pages.</li>
+      <li>How strong each model is: $credits.</li>
+      <li>How much text a job takes, from published studies. Each row above opens its sources.</li>
+    </ul></div>
+    <div><h3>Nobody knows this yet</h3><ul class="dots">
+      <li><b>Whether the open model finishes the same jobs.</b> This could change every answer.</li>
+      <li>Whether larger open models change the picture. We ran only small ones.</li>
+      <li>How our server does with longer jobs than those in our test.</li>
+      <li>How fast the services are. We timed only servers we rent.</li>
+      <li>What the people who run a server cost you.</li>
+      <li>How it goes at a French provider. We have tested only in the US.</li>
+    </ul></div>
   </div>
 </section>
 <section>
-  <h2>Is your case missing?</h2>
-  <p><a href="$repository/issues/new/choose">Tell us what you want to do</a>. Each scenario is a few lines in <a href="$repository/blob/main/config/scenarios.json">one file</a>.</p>
+  <h2>Go deeper</h2>
+  <div class="scenarios">
+    <a class="scenario" href="open-models/index.html"><h2>Open models worth a test</h2><p>$found open models do agent work about as well as $minimum, or better. See how close each one comes to the frontier models, its license, and the server it needs.</p><b>See the open models</b></a>
+    <a class="scenario" href="compare/index.html"><h2>Everything we measured</h2><p>$count. Speed, load, cost and control of each one, side by side.</p><b>See the tests</b></a>
+  </div>
+  <p>Is your kind of work missing? <a href="$repository/issues/new/choose">Tell us what you want to do</a>.</p>
 </section>
 </main>
 <footer>© 2026 Red64 · yacin@red64.io</footer>
 <script type="application/json" id="data">$data</script>
+<script src="info.js"></script>
 <script src="plan.js"></script>
+<script src="row.js"></script>
 <script>
 {
   const data = JSON.parse(document.getElementById("data").textContent);
-  const price = (s, o) => { const { amount, per } = Plan.price(o, s); return `$${amount} $${per}`; };
-  for (const card of document.querySelectorAll("[data-scenario]")) {
-    const s = data.scenarios[card.dataset.scenario], v = Plan.defaults(s), { pick, own } = Plan.options(data, s, v);
-    card.querySelector(".short").textContent = `$${Plan.name(pick)}. $${price(s, pick)}.`;
-    if (own && own !== pick) card.querySelector(".own").textContent = `On a server you rent: $${price(s, own).replace("A", "a")}`;
-  }
+  document.getElementById("rows").replaceChildren(...Object.entries(data.scenarios).map(([key, s]) => conclusionRow(data, s, Plan.defaults(s), `$${key}/index.html`)));
 }
 </script>
 </body>

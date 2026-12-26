@@ -82,7 +82,7 @@ def hosted(published):
     out = []
     for i, p in enumerate(published["prices"]):
         prices = {k.removeprefix("usd_per_million_"): v for k, v in p.items() if k.startswith("usd_per_million_")}
-        long = {k.removeprefix("usd_per_million_"): v for k, v in p.get("long_prompts", {}).items()}
+        long = p.get("long_prompts", {})
         out.append(
             {
                 "id": f"hosted-{i}",
@@ -90,7 +90,8 @@ def hosted(published):
                 "model": p.get("same_as", p["model"]),
                 "seller": p["seller"],
                 "price": prices,
-                "long": long or None,
+                "long": {k.removeprefix("usd_per_million_"): v for k, v in long.items() if k != "over"} or None,
+                "over": long.get("over"),  # tokens in one request, from which the higher prices count
                 "country": p["company"] if p["company"] == p["servers"] else None,
                 "look_after": LOOK_AFTER[1],
                 "source": p["source"],

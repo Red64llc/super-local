@@ -8,7 +8,7 @@ $meta
 <body>
 <header class="hero">
   <div class="say">
-    <p class="top"><a href="../compare/index.html">← All results</a> <span>Tested $day</span></p>
+    <p class="top"><a href="../compare/index.html">← Our tests</a> <span>Tested $day</span></p>
     <h1>$title</h1>
     <p class="story">$story</p>
     <fieldset id="levels"><legend>[[How many people ask at the same moment?|crowd]]</legend></fieldset>
@@ -52,11 +52,8 @@ $agents
 
 <section>
   <h2>When is renting a server cheaper?</h2>
-  <p>The server costs <b>[[$monthly a month|month]]</b>, busy or not. [[Hosted services|hosted]] charge per reply. Move the slider to your volume.</p>
-  <p class="volume"><b id="replies"></b> [[replies a month|reply]]</p>
-  <input id="volume" type="range" aria-label="Replies a month" min="0" max="120" value="60">
-  <p class="note">Below each name: [[when a server you rent is cheaper|even]]</p>
-  <div id="cost" class="cost"></div>
+  <p>The server costs <b>[[$monthly a month|month]]</b>, busy or not. $capacity [[Services|hosted]] charge per reply. "Never" means that the service costs less, even when the server is always busy.</p>
+  $renting
   <p class="note">These models differ in quality, which we don't test. Staff time and tax are not included. A reply is $standard. If one server is too small, we add another, and assume that replies spread evenly over the month, which is optimistic. The chats in the load test can be a little shorter than this reply, which flatters the server slightly.</p>
 </section>
 

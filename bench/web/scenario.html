@@ -7,23 +7,18 @@ $meta
 </head>
 <body>
 <header class="front">
-  <p class="top"><a href="../index.html">← All scenarios</a> <a href="../compare/index.html">Every setup we tested</a></p>
+  <nav class="top"><a href="../index.html">← All conclusions</a> <span><a href="../open-models/index.html">Open models</a> <a href="../compare/index.html">Our tests</a></span></nav>
   <h1>$title</h1>
   <form id="ask" class="ask">$sentence</form>
-  <article class="answer" id="answer" aria-live="polite">
-    <h2 id="pick"></h2>
-    <p id="why"></p>
-    <p id="warn" class="warn" hidden></p>
-    <dl id="facts"></dl>
-    <p id="basis"></p>
-    <p class="sure">Calculated from prices, our tests on rented servers and published studies. Nobody has run this exact job, so take it as a first estimate.</p>
-  </article>
+  <div id="answer" aria-live="polite"></div>
+  <p id="basis" class="note"></p>
+  <p class="note">Calculated from prices, our tests on rented servers and published studies. Nobody has run this exact job, so take it as a first estimate.</p>
 </header>
 <main>
 <section>
-  <h2>If something else matters more</h2>
-  <div class="options" id="others"></div>
-  <div id="busy"></div>
+  <h2>The two offers side by side</h2>
+  <div class="scroll"><table class="versus offers" id="offers"><thead><tr><th class="name"></th><th>As a service</th><th>Open model on a GPU you rent</th></tr></thead><tbody></tbody></table></div>
+  <p id="maker"></p>
 </section>
 <section class="feel">
   <div>
@@ -36,13 +31,10 @@ $meta
   </div>
 </section>
 <section>
-  <h2>What you need besides the model</h2>
-  <p>None of this is in the cost above.</p>
-  <dl class="parts">$parts</dl>
-</section>
-<section>
   <h2>The details</h2>
   <details id="sums"><summary>How we calculated it, and change our assumptions</summary>
+    <div class="scroll"><table class="versus" id="sum"><thead><tr><th class="name" id="summed"></th><th>Million tokens</th><th>Price for a million</th><th>Cost</th></tr></thead><tbody></tbody></table></div>
+    <p class="note" id="range"></p>
     <form id="more">
       <p>We estimate how much text the model reads and writes, then multiply by a price or divide by a speed.</p>
       <div class="scroll"><table class="sums"><thead><tr><th class="name">The work</th><th>How often</th><th>[[New tokens|new]]</th><th>[[Read again|again]]</th><th>[[Written|written]]</th></tr></thead><tbody id="jobs"></tbody></table></div>
@@ -56,6 +48,10 @@ $meta
     <div class="scroll"><table><thead><tr><th class="name">Setup</th><th>[[Reads, tokens a second|readspeed]]</th><th>[[Reads again|rereadspeed]]</th><th>[[Writes|writespeed]]</th><th>Where the speed comes from</th></tr></thead><tbody id="speeds"></tbody></table></div>
     <p class="note">We add the three times up. A real server does them partly at once, but it also gets slower with long texts and many tasks, which we have not tested. So the true number of servers can be higher or lower.</p>
   </details>
+  <details><summary>What you need besides the model</summary>
+    <p>None of this is in the cost above.</p>
+    <dl class="parts">$parts</dl>
+  </details>
   <details><summary>Every option, cheapest first</summary>
     <div class="scroll"><table class="versus" id="all"><thead><tr><th class="name">Option</th><th>Cost, $unit</th><th>Strength in $work</th><th>Does it fit?</th></tr></thead><tbody></tbody></table></div>
     <p class="note">Setups without a test result are missing here, because we don't know how much work they can do. Strength: $credits. Mostly measured with reasoning on, while our tests have it off or low, so expect less from a server you rent.</p>
@@ -67,6 +63,7 @@ $meta
 <script type="application/json" id="data">$data</script>
 <script src="../info.js"></script>
 <script src="../plan.js"></script>
+<script src="../row.js"></script>
 <script src="../scenario.js"></script>
 </body>
 </html>
