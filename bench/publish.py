@@ -1,5 +1,5 @@
-"""The public pages: a first page with scenarios, one page for each scenario, one that compares every setup, and one for
-each saved result.
+"""The public pages: a first page with scenarios, one page for each scenario, one that compares every setup, one with
+the open models worth a test, and one for each saved result.
 
 `build` only writes files on this computer. `publish` sends saved results to GitHub, after asking, and a workflow there
 (.github/workflows/pages.yml) builds the same pages from them. Every number comes from a result file or from config/, with
@@ -15,7 +15,7 @@ from string import Template
 
 from rich.prompt import Confirm
 
-from . import go, guard, load, report, scenarios, strength
+from . import go, guard, load, open_models, report, scenarios, strength
 from .game import COLORS, SHIRTS, SKIN
 from .paths import ROOT
 
@@ -456,17 +456,19 @@ def strength_cells(shown):
     return "".join(cells)
 
 
-def credits(data, dated=False):
-    """The credit that both licenses ask for, with the days of the scores."""
+def credits(data, dated=False, domains=None):
+    """The credit that both licenses ask for, with the days of the scores. `domains` leaves out what a page doesn't show."""
     out = []
     for key, source in data["sources"].items():
         days = {
             s["date"]
             for d, scores in data["scores"].items()
-            if data["domains"][d]["source"] == key
+            if data["domains"][d]["source"] == key and (domains is None or d in domains)
             for s in scores.values()
         }
-        when = f", scores of {e(' and '.join(sorted(days)))}" if dated else ""
+        if not days:
+            continue
+        when = f", scores of {e(', '.join(sorted(days)))}" if dated else ""
         out.append(
             f'<a href="{e(source["url"])}">{e(source["name"])}</a> '
             f'(<a href="{e(source["license_url"])}">{e(source["license"])}</a>{when})'
@@ -696,6 +698,88 @@ def comparison_page(columns, older, published, url):
     )
 
 
+def ranges(scores, names, frontier):
+    """Each score with its margin of error on one scale, the open models and those of the frontier labs together."""
+    shown = sorted([*names, *frontier], key=lambda model: -scores[model]["score"])
+    low = min(scores[model]["low"] for model in shown) // 50 * 50
+    high = -(-max(scores[model]["high"] for model in shown) // 50) * 50
+    out = []
+    for model in shown:
+        at = {k: f"{(scores[model][k] - low) / (high - low) * 100:.2f}%" for k in ("low", "score", "high")}
+        out.append(
+            f'<li class="{"frontier" if model in frontier else "open"}"><span>{e(model)}</span>'
+            f'<i style="--low:{at["low"]};--score:{at["score"]};--high:{at["high"]}"></i>'
+            f"<b>{scores[model]['score']:,.0f}</b></li>"
+        )
+    return "".join(out)
+
+
+def open_models_page(columns, limits, url):
+    data_, listed = guard.load("strength"), guard.load("open-models")
+    scores, minimum, frontier = data_["scores"][listed["rule"]], listed["minimum"], listed["frontier"]
+    found, chat = open_models.close(listed, data_)
+    tests = {model: open_models.one_test(model, columns, listed, limits) for model in [*found, *chat]}
+    limit = limits["max_run_cost_usd"]
+
+    def row(model, says, detail):
+        m, test = listed["models"][model], tests[model]
+        cost, server = test["cost"], e(test["server"])
+        if test["source"]:
+            server = f'<a href="{e(test["source"])}">{server}</a>'
+        price = "unknown" if cost is None else f"${cost:,.2f}" if cost < 10 else f"${cost:,.0f}"
+        if test["run"]:
+            state = f'<a href="../{e(test["run"])}/index.html">Tested</a>'
+        elif test["ready"]:
+            state = "Ready to test"
+        else:
+            state = "Not tested" + (f"<small>Over our limit of ${limit:.2f}</small>" if cost and cost > limit else "")
+        return (
+            f'<tr><th class="name"><a href="{e(m["source"])}">{e(model)}</a><small>{e(m["maker"])}</small>'
+            f"<small>{e(m['size'])}</small></th><td>{e(says)}<small>{e(detail)}</small></td>"
+            f"<td>{server}<small>{e(m.get('note', ''))}</small></td><td>{e(price)}</td><td>{state}</td>"
+            f"<td>{e(m['license'])}<small>{e(m['limits'])}</small></td></tr>"
+        )
+
+    def score(model):
+        s = scores[model]
+        return f"Score {s['score']:,.0f}, between {s['low']:,.0f} and {s['high']:,.0f}"
+
+    def weaker(model):
+        return f"Weaker at agent work: {score(model).lower()}" if model in scores else "No score for agent work yet"
+
+    def areas(model):
+        names = [data_["domains"][d]["name"] for d in chat[model]]
+        return f"At least about as strong as {minimum}: {', '.join(names)}"
+
+    best = found[0]
+    above = [model for model in frontier if scores[model]["low"] > scores[best]["high"]]
+    over = sum(1 for model in found if (tests[model]["cost"] or 0) > limit)
+    title = "Which open models come close to frontier models?"
+    text = (
+        f"{len(found)} open models do agent work about as well as {minimum}, a small model from a frontier lab, or better. "
+        f"None comes close to the strongest: the best open one scores {scores[best]['score']:,.0f}, and "
+        f"{len(above)} of the {len(frontier)} frontier models here are clearly stronger, up to "
+        f"{max(scores[model]['score'] for model in frontier):,.0f}."
+    )
+    return fill(
+        "open-models.html",
+        meta=meta(title, text, "open-models/", url),
+        title=e(title),
+        story=e(text),
+        ranges=ranges(scores, found, frontier),
+        minimum=e(minimum),
+        rows="".join(row(m, open_models.beside(scores, m, minimum, frontier), score(m)) for m in found),
+        chat="".join(row(m, areas(m), weaker(m)) for m in chat),
+        over=over,
+        count=len(found),
+        limit=f"${limit:.2f}",
+        prices=e(listed["price_source"]),
+        prices_day=e(listed["price_date"]),
+        read_on=e(max(m["read_on"] for m in listed["models"].values())),
+        credits=credits(data_, dated=True, domains=[listed["rule"], *listed["also"]]),
+    )
+
+
 def build(folder=None, url=""):
     """Write every page. Returns the first page, and a page for each result by its file name."""
     folder = folder or SITE
@@ -722,7 +806,11 @@ def build(folder=None, url=""):
     data_ = scenarios.page_data(shown, published, limits)
     first.write_text(first_page(data_, shown, url), encoding="utf-8")
     others = {key: scenario_page(key, data_, url) for key in data_["scenarios"]}
-    for key, text in (others | {"compare": comparison_page(shown, older, published, url)}).items():
+    others |= {
+        "compare": comparison_page(shown, older, published, url),
+        "open-models": open_models_page(shown, limits, url),
+    }
+    for key, text in others.items():
         (folder / key).mkdir()
         (folder / key / "index.html").write_text(text, encoding="utf-8")
     return first, pages

@@ -52,5 +52,10 @@
 
   "Failed": "Requests that ended with an error or without a complete reply.",
   "Tokens in": "The average length of a question, with everything sent along with it.",
-  "Tokens out": "The average length of a reply."
+  "Tokens out": "The average length of a reply.",
+
+  "agentwork": "Work in many steps, such as fixing code: the model decides what to do, uses tools and looks at the result. The score comes from Arena, not from us. Higher is better.",
+  "oneserver": "The smallest server that the model's maker or its engine names, with the memory of all its GPUs together. For a model we have a setup for, it is our own server.",
+  "onetest": "What one hour of tests can cost at most, with half an hour more to delete the server. It is a calculation, not an offer.",
+  "openlicense": "What you may do with the model. This is our short version, so read the license itself before you decide."
 }
