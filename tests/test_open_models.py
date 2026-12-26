@@ -33,9 +33,22 @@ def test_words_say_no_more_than_the_scores():
     frontier = ["small", "big"]
     assert not open_models.at_least(scores, "under", "small")
     assert not open_models.at_least(scores, "no score", "small")
-    assert open_models.beside(scores, "near", "small", frontier) == "About as strong as small"
-    assert open_models.beside(scores, "between", "small", frontier) == "Stronger than small, weaker than big"
-    assert open_models.beside(scores, "top", "small", frontier) == "Stronger than small"
+    assert open_models.beside(scores, scores, "near", "small", frontier) == "About as strong as small"
+    assert open_models.beside(scores, scores, "between", "small", frontier) == "Stronger than small, weaker than big"
+    assert open_models.beside(scores, scores, "top", "small", frontier) == "Stronger than small"
+
+
+def test_the_chart_counts_tasks_from_the_model_we_compare_with(results, site):  # noqa: F811
+    finished = LISTED["finished"]["scores"]
+    shown = [*open_models.close(LISTED, STRENGTH)[0], *LISTED["frontier"], *LISTED["weaker"]]
+    assert set(shown) <= set(finished)
+    assert open_models.more(finished, "Claude Opus 5.6", "Claude Haiku 5.5") == 20  # 0.209 - 0.012
+    text = publish.build()[0].parent.joinpath("open-models", "index.html").read_text()
+    chart = re.search(r'<ul class="ranges".*?</ul>', text, re.DOTALL)[0]
+    assert [re.search(r"<b>(.+?)</b></li>", li)[1] for li in re.findall(r"<li.*?</li>", chart) if "Haiku" in li] == [
+        "0"
+    ]
+    assert re.findall(r'<b style="left:[\d.]+%">(.+?)</b>', chart) == ["\u221220", "\u221210", "0", "+10", "+20", "+30"]
 
 
 def test_the_page_would_need_new_words_if_an_open_model_reached_sonnet():

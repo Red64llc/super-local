@@ -8,6 +8,7 @@ the same calculations as the report. The people, bubbles and faces are decoratio
 
 import html
 import json
+import math
 import re
 import shutil
 import sys
@@ -698,25 +699,38 @@ def comparison_page(columns, older, published, url):
     )
 
 
-def ranges(scores, names, frontier):
-    """Each score with its margin of error on one scale, the open models and those of the frontier labs together."""
-    shown = sorted([*names, *frontier], key=lambda model: -scores[model]["score"])
-    low = min(scores[model]["low"] for model in shown) // 50 * 50
-    high = -(-max(scores[model]["high"] for model in shown) // 50) * 50
-    out = []
+def signed(number):
+    return f"+{number}" if number > 0 else f"\u2212{-number}" if number else "0"
+
+
+def ranges(finished, names, minimum, groups):
+    """How many more tasks out of 100 each model finishes than `minimum`, with its margin of error, on one marked scale."""
+    base, step = finished[minimum]["score"], 10
+    shown = sorted(names, key=lambda model: -finished[model]["score"])
+    points = {model: {k: (finished[model][k] - base) * 100 for k in ("low", "score", "high")} for model in shown}
+    low = math.floor(min(p["low"] for p in points.values()) / step) * step
+    high = math.ceil(max(p["high"] for p in points.values()) / step) * step
+
+    def at(value):
+        return f"{(value - low) / (high - low) * 100:.2f}%"
+
+    ticks = "".join(f'<b style="left:{at(t)}">{signed(t)}</b>' for t in range(low, high + 1, step))
+    out = [f'<li class="scale" aria-hidden="true"><span></span><i>{ticks}</i></li>']
     for model in shown:
-        at = {k: f"{(scores[model][k] - low) / (high - low) * 100:.2f}%" for k in ("low", "score", "high")}
+        p = points[model]
+        note = "<small>we compare with this one</small>" if model == minimum else ""
         out.append(
-            f'<li class="{"frontier" if model in frontier else "open"}"><span>{e(model)}</span>'
-            f'<i style="--low:{at["low"]};--score:{at["score"]};--high:{at["high"]}"></i>'
-            f"<b>{scores[model]['score']:,.0f}</b></li>"
+            f'<li class="{groups[model]}"><span>{e(model)}{note}</span><i style="--low:{at(p["low"])};'
+            f'--score:{at(p["score"])};--high:{at(p["high"])}"></i>'
+            f"<b>{signed(open_models.more(finished, model, minimum))}</b></li>"
         )
-    return "".join(out)
+    return f'<ul class="ranges" style="--zero:{at(0)};--steps:{(high - low) // step}">{"".join(out)}</ul>'
 
 
 def open_models_page(columns, limits, url):
     data_, listed = guard.load("strength"), guard.load("open-models")
     scores, minimum, frontier = data_["scores"][listed["rule"]], listed["minimum"], listed["frontier"]
+    finished = listed["finished"]["scores"]
     found, chat = open_models.close(listed, data_)
     tests = {model: open_models.one_test(model, columns, listed, limits) for model in [*found, *chat]}
     limit = limits["max_run_cost_usd"]
@@ -742,33 +756,47 @@ def open_models_page(columns, limits, url):
 
     def score(model):
         s = scores[model]
-        return f"Score {s['score']:,.0f}, between {s['low']:,.0f} and {s['high']:,.0f}"
+        tasks = open_models.more(finished, model, minimum)
+        many = (
+            f"about {abs(tasks)} {'more' if tasks > 0 else 'fewer'} of 100 tasks than" if tasks else "as many tasks as"
+        )
+        return (
+            f"Finishes {many} {minimum}. Overall score {s['score']:,.0f}, between {s['low']:,.0f} and {s['high']:,.0f}"
+        )
 
     def weaker(model):
-        return f"Weaker at agent work: {score(model).lower()}" if model in scores else "No score for agent work yet"
+        return f"Weaker at agent work. {score(model)}" if model in scores else "No score for agent work yet"
 
     def areas(model):
         names = [data_["domains"][d]["name"] for d in chat[model]]
         return f"At least about as strong as {minimum}: {', '.join(names)}"
 
-    best = found[0]
-    above = [model for model in frontier if scores[model]["low"] > scores[best]["high"]]
     over = sum(1 for model in found if (tests[model]["cost"] or 0) > limit)
+    best, top = (max(models, key=lambda model: finished[model]["score"]) for models in (found, frontier))
     title = "Which open models come close to frontier models?"
     text = (
         f"{len(found)} open models do agent work about as well as {minimum}, a small model from a frontier lab, or better. "
-        f"None comes close to the strongest: the best open one scores {scores[best]['score']:,.0f}, and "
-        f"{len(above)} of the {len(frontier)} frontier models here are clearly stronger, up to "
-        f"{max(scores[model]['score'] for model in frontier):,.0f}."
+        f"Out of 100 tasks, the best of them, {best}, finishes about {open_models.more(finished, best, minimum)} more than "
+        f"{minimum}. The best frontier model here, {top}, finishes about {open_models.more(finished, top, minimum)} more."
+    )
+    groups = (
+        dict.fromkeys(listed["weaker"], "weaker") | dict.fromkeys(found, "open") | dict.fromkeys(frontier, "frontier")
+    )
+    promised = " and ".join(
+        f'<a href="{e(m["source"])}">{e(m["name"])}</a> ({e(m["maker"])})' for m in listed["promised"]
     )
     return fill(
         "open-models.html",
         meta=meta(title, text, "open-models/", url),
         title=e(title),
         story=e(text),
-        ranges=ranges(scores, found, frontier),
+        ranges=ranges(finished, groups, minimum, groups),
+        finished=e(listed["finished"]["source"]),
+        finished_day=e(listed["finished"]["date"]),
+        promised=promised,
+        promised_day=e(listed["promised_read_on"]),
         minimum=e(minimum),
-        rows="".join(row(m, open_models.beside(scores, m, minimum, frontier), score(m)) for m in found),
+        rows="".join(row(m, open_models.beside(scores, finished, m, minimum, frontier), score(m)) for m in found),
         chat="".join(row(m, areas(m), weaker(m)) for m in chat),
         over=over,
         count=len(found),

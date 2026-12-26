@@ -12,13 +12,21 @@ def at_least(scores, model, minimum):
     return model in scores and scores[model]["high"] >= scores[minimum]["low"]
 
 
-def beside(scores, model, minimum, frontier):
-    """How a model that passes compares with the models of the frontier labs, in words."""
+def beside(scores, finished, model, minimum, frontier):
+    """How a model that passes compares with the models of the frontier labs, in words.
+
+    A frontier model counts as stronger only if both its score and the tasks it finishes say so."""
     if scores[model]["low"] <= scores[minimum]["high"]:
         return f"About as strong as {minimum}"
-    above = [name for name in frontier if scores[name]["low"] > scores[model]["high"]]
+    above = [name for name in frontier if all(s[name]["low"] > s[model]["high"] for s in (scores, finished))]
     weaker = f", weaker than {min(above, key=lambda name: scores[name]['score'])}" if above else ""
     return f"Stronger than {minimum}{weaker}"
+
+
+def more(finished, model, minimum):
+    """How many more tasks out of 100 a model finishes than another, by the users' own word. Arena publishes each model's
+    difference from the average model, as a share of tasks, so the average drops out."""
+    return round((finished[model]["score"] - finished[minimum]["score"]) * 100)
 
 
 def close(listed, strength):
