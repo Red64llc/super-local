@@ -48,10 +48,7 @@ def test_the_page_offers_levels_and_credits_the_sources(results, site):  # noqa:
     assert found["strengths"]["us-3090-qwen4-llamacpp-4bit-1"]["chat"]["high"] is None
     assert text.count("https://creativecommons.org/licenses/by/4.0/") == 2
     assert "We don't test strength ourselves." in text
-    assert "Claude Opus 5.6 costs $1,400 ÷ 50 votes = $28 per vote." in text
-    assert '<th class="name">gpt-oss-120b<small></small></th><td>Amazon Bedrock, Sydney</td>' in text
-    assert "you, on a rented Runpod RTX 3090" in text
-    assert text.count('<tr data-setup="us-3090-qwen4-llamacpp-4bit-1">') == 2  # also beside the hosted services
+    assert 'href="../index.html#cost"' in text  # where the hosted services are
 
 
 # ---- download ----

@@ -78,6 +78,52 @@ def test_the_sums(pages):
     assert haiku["cost"] == pytest.approx(7.2 * 0.625 + 36 * 0.05 + 0.36 * 2.5)  # the price for long prompts
 
 
+def test_a_price_that_depends_on_the_length_of_a_request_is_a_range(pages):
+    found = data(pages, "migrate-code")
+    p = plan(found, "migrate-code", {"lines": 1000, "jobs": [{"new": 7200, "again": 36000, "out": 360}]})
+    haiku = next(o for o in p["all"] if o["model"] == "Claude Haiku 5.5")
+    assert haiku["least"] == pytest.approx(7.2 * 0.125 + 36 * 0.01 + 0.36 * 0.5)
+    assert haiku["cost"] == pytest.approx(5 * haiku["least"])
+    sonnet = next(o for o in p["all"] if o["model"] == "Claude Sonnet 5.6")
+    assert sonnet["least"] == sonnet["cost"]
+
+
+def conclusion(found, key, changes=None):
+    if not shutil.which("node"):
+        pytest.skip("needs Node.js")
+    script = (
+        "const Plan = require(process.argv[1]), [data, key, changes] = JSON.parse(require('fs').readFileSync(0));"
+        "const s = data.scenarios[key];"
+        "console.log(JSON.stringify(Plan.conclusion(data, s, { ...Plan.defaults(s), ...changes })));"
+    )
+    done = subprocess.run(
+        ["node", "-e", script, publish.WEB / "plan.js"],
+        input=json.dumps([found, key, changes or {}]), capture_output=True, text=True, check=True,
+    )  # fmt: skip
+    return json.loads(done.stdout)
+
+
+def test_stay_until_the_server_is_busy_enough(pages):
+    found = data(pages, "fix-tickets")
+    few = conclusion(found, "fix-tickets", {"tickets": 100})
+    assert few["verdict"] == "Stay"
+    turn = int(re.search(r"from about ([\d,]+) tickets", few["why"])[1].replace(",", ""))
+    assert conclusion(found, "fix-tickets", {"tickets": turn * 0.9})["verdict"] == "Stay"
+    more = conclusion(found, "fix-tickets", {"tickets": turn * 1.1})
+    assert more["own"]["cost"] < more["service"]["cost"]
+    assert more["verdict"] == "Not proven yet"  # cheaper, but weaker, so never "Rent"
+    assert conclusion(found, "fix-tickets", {"tickets": turn * 1.1, "need": "Mistral Large 4"})["verdict"] in (
+        "Rent",
+        "Stay",
+    )
+
+
+def test_the_same_model_as_a_service_stands_beside_the_rented_one(pages):
+    alike = conclusion(data(pages, "migrate-code"), "migrate-code")["alike"]
+    assert alike[0].startswith("Qwen3.8 27B at DeepInfra, $")
+    assert conclusion(data(pages, "company-brain"), "company-brain")["alike"] == []  # it is the service already
+
+
 def test_the_busiest_hour_decides_the_servers(pages):
     found = data(pages, "company-brain")
     # 2,000 questions a day, 400 in the busiest hour, each 8,200 / 2,000 + 500 / 50 = 14.1 seconds
@@ -110,6 +156,8 @@ def test_every_scenario_is_complete(pages, key):
     assert "$" + "{" not in shown
     asked = [k for k, x in s["inputs"].items() if not x.get("more")]
     assert re.findall(r"\{(\w+)\}", s["sentence"]) == asked
+    assert re.findall(r"\{(\w+)\}", s["row"]) == asked
+    assert next(iter(s["inputs"])) == asked[0]  # the one that Plan.turn changes
     assert len(asked) == 1  # one question on the page, the rest is in the details
     assert f'name="{asked[0]}"' in shown
     assert set(re.findall(r"\{(\w+)\}", s["basis"])) <= set(s["inputs"])

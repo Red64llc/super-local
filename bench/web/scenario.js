@@ -43,94 +43,75 @@
   const days = (o, servers = 1) => number(Math.max(1, Math.round(o.days / servers)));
   const like = (o) => o.strength[s.domain]?.like;
 
-  function facts(o) {
-    const { amount, per } = Plan.price(o, s), rows = [["Cost", "calculated", amount, per]];
-    if (o.kind === "own" && s.period === "job") {
-      rows.push(["Time", "calculated", `About ${days(o)} days`, `day and night, or ${days(o, 2)} with two servers for the same price`]);
-    } else if (o.kind === "own" && s.waits) {
-      rows.push(["First word of an answer", "first", `After ${o.speed.first.toFixed(1)} s`, "measured with one person asking"]);
-    } else if (o.kind === "own") {
-      rows.push(["How busy it is", "calculated", `${number(Math.min(100, o.hours / o.servers / data.hours * 100))}% of the time`, "you pay for all of it"]);
-    } else rows.push(["Speed", null, "Not measured", "we test only servers we rent"]);
-    rows.push(["Who can read it?", "reads", o.kind === "hosted" ? o.seller : `You and ${o.seller}`, reads(o)]);
-    rows.push(["What you look after", "looks", o.kind === "hosted" ? "Very little" : "A server", o.look_after.toLowerCase()]);
-    return rows.map(([label, word, big, small]) => make("div", {},
-      make("dt", {}, word ? explain(label, words[word]) : label), make("dd", {}, big, make("small", {}, small))));
+  // The offers of the first row, line by line: a label, the word that explains it, and what it is for one offer.
+  function lines(o) {
+    const { amount, per } = Plan.price(o, s), busy = o.kind === "own" && o.hours / o.servers / data.hours * 100;
+    const share = busy && (busy < 1 ? "less than 1" : number(Math.round(Math.min(100, busy))));
+    return [
+      ["What it is", null, Plan.name(o), warning(o)],
+      ["Cost", "calculated", amount, per],
+      ["Strength", null, like(o) ? `${like(o)[0].toUpperCase()}${like(o).slice(1)}` : "Not known", like(o) ? `at ${s.work}` : ""],
+      ...(s.period === "job" ? [["Time", "calculated", o.kind === "own" ? `About ${days(o)} days` : "Not measured",
+        o.kind === "own" ? `day and night, or ${days(o, 2)} with two servers for the same price` : "we test only servers we rent"]] : []),
+      ...(s.waits ? [["First word of an answer", "first", o.kind === "own" ? `After ${o.speed.first.toFixed(1)} s` : "Not measured",
+        o.kind === "own" ? "measured with one person asking" : "we test only servers we rent"]] : []),
+      ...(s.period === "month" ? [["What you pay for", null, o.kind === "own" ? "The whole server" : "Only what you use",
+        o.kind === "own" ? `day and night, although it is busy ${share}% of the time` : "you share servers with others"]] : []),
+      ["Who can read it?", "reads", o.kind === "hosted" ? o.seller : `You and ${o.seller}`, `${reads(o)}.`],
+      ["What you look after", "looks", o.kind === "hosted" ? "Very little" : "A server", o.look_after.toLowerCase()],
+    ];
   }
 
-  function why(o, found) {
-    const strength = like(o) ? `, ${like(o)} at ${s.work}` : "";
-    if (!o.strong) return `No option${s.country ? ` in ${s.country}` : ""} reaches the strength you ask for. This is the cheapest one with a public score${strength}.`;
-    const place = s.country ? `The company and its servers are in ${s.country}. ` : "";
-    return `${place}It is the cheapest of the ${found.enough} options that are strong enough${strength}.`;
+  function offers({ own, service }) {
+    const [left, right] = [service, own].map((o) => o && lines(o));
+    const cell = (line) => make("td", {}, line ? make("b", {}, line[2]) : "Not known yet", make("small", {}, line?.[3] ?? ""));
+    return (left ?? right).map(([label, word], i) =>
+      make("tr", {}, make("th", { className: "name" }, word ? explain(label, words[word]) : label), cell(left?.[i]), cell(right?.[i])));
   }
 
-  function maker(o) {
-    if (!o.maker) return "";
+  function maker({ own, service }) {
+    const o = [own, service].find((x) => x?.maker);
+    if (!o) return "";
     const lab = o.maker.split(", ")[0];
-    return ` ${o.model} is an open model made by ${o.maker}: anyone can download it. It runs on the servers of ${o.seller}, so using it sends nothing to ${lab}.`;
+    return `${o.model} is an open model made by ${o.maker}: anyone can download it. It runs on the servers of ${o.seller}, so using it sends nothing to ${lab}.`;
   }
 
-  // What a hosted price is made of, rounded like the price itself so that the parts add up to it.
-  function split(o) {
-    if (!o.parts || o.cost < 1) return "";
-    const texts = { new: "for new text", again: "for text it reads again", out: "for the text it writes" };
-    const parts = Object.entries(texts).filter(([key]) => o.parts[key]).map(([key, text]) => `${Plan.money(o.parts[key], Math.max(1, Plan.step(o.cost) / 10))} ${text}`);
-    return `The price is made of ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}. `;
+  // The sum behind the price of the service, so that anyone can check it.
+  function sum(o) {
+    const tokens = Plan.tokens(s, v), names = { new: "New text", again: "Text it reads again", out: "Text it writes" };
+    const usd = (n) => `$${n.toLocaleString("en-US", { minimumFractionDigits: n < 100 ? 2 : 0, maximumFractionDigits: n < 100 ? 2 : 0 })}`;
+    const row = (key) => make("tr", {}, make("th", { className: "name" }, names[key]), make("td", {}, number(tokens[key] / 1e6)),
+      make("td", {}, usd(o.parts[key] / tokens[key] * 1e6)), make("td", {}, usd(o.parts[key])));
+    return [...Object.keys(names).filter((key) => tokens[key]).map(row),
+      make("tr", {}, make("th", { className: "name" }, "Together"), make("td"), make("td"), make("td", {}, make("b", {}, usd(o.cost))))];
+  }
+
+  // Why some services have a price from ... to ...
+  function range(all) {
+    const seen = all.filter((o) => o.over && o.least < o.cost);
+    const names = [...new Set(seen.map((o) => `${o.model} above ${o.over.toLocaleString("en-US")} tokens`))];
+    return names.length ? `Some services charge more for a long request: ${names.join(", ")}. Nobody published how long the requests of this work are, so we show the price for only short requests and for only long ones.` : "";
   }
 
   const basis = () => s.basis.replace(/\{(\w+)\}/g, (_, key) => number(v[key]));
 
-  // Whether being busy pays off: the same model, on a rented server and as a service.
-  function busy({ own, same, pick }) {
-    if (!own || !same) return [];
-    const share = own.hours / own.servers / data.hours * 100;
-    const use = s.period === "job" ? "You rent the server only until the job is done, and it works day and night until then."
-      : `The server would be busy only ${share < 1 ? "less than 1" : number(Math.round(share))}% of the time, and you pay for all of it.`.replace("only less", "less");
-    if (own.model === pick.model) return []; // the card says it already
-    return [make("p", {}, make("b", {}, "Is renting a server cheaper? "),
-      `${own.cost < same.cost ? "Yes, for the same model" : "No"}. The same work with ${own.model} costs about ${Plan.money(own.cost)} on ${own.servers > 1 ? `${own.servers} servers` : "a server"} you rent, and about ${Plan.money(same.cost)} at ${same.seller}. ${use}`)];
-  }
-
   function warning(o) {
     const out = [];
-    if (o.strong === false) out.push(`This model is clearly weaker than ${v.need} at ${s.work}. It is ${like(o)}. Expect more mistakes${s.extra ? " and more repairs, which this price leaves out" : ""}.`);
+    if (o.strong === false) out.push(`Clearly weaker than ${v.need}, so expect more mistakes${s.extra ? " and more repairs" : ""}.`);
     if (o.strong === null) out.push("Nobody we may quote has scored this model, so we don't know if it is strong enough.");
     if (o.kind === "own" && !o.tested) out.push(`We have not tested this at ${o.seller} yet. The speed comes from the same model and graphics card at another company${o.same_engine ? "" : ", with other server software"}.`);
     return out.join(" ");
   }
 
-  // The same model as our answer has another price, because the server is rented whole.
-  function whole(o, pick) {
-    if (o.kind !== "own" || pick.kind !== "hosted" || o.model !== pick.model) return "";
-    const many = o.servers > 1, share = Math.max(1, Math.round(o.hours / o.servers / data.hours * 100));
-    return `Same model as our answer, but on ${many ? "servers" : "a server"} that nobody else uses. As a service, you share servers with others and pay only for your questions. `
-      + `Here you pay for ${many ? "whole servers" : "the whole server"}, although your questions keep ${many ? "them" : "it"} busy only about ${share}% of the time. `;
-  }
-
-  function option(title, o, pick) {
-    const { amount, per } = Plan.price(o, s);
-    const note = warning(o) || (like(o) ? `${like(o)[0].toUpperCase()}${like(o).slice(1)} at ${s.work}.` : "");
-    const time = o.days ? `One server needs about ${days(o)} days, two need ${days(o, 2)}. ` : "";
-    return make("article", { className: "card" }, make("h3", {}, title), make("p", { className: "what" }, Plan.name(o)),
-      make("p", { className: "cost-line" }, make("b", {}, amount), ` ${per}`), make("p", {}, `${whole(o, pick)}${time}${reads(o)}. ${note}`));
-  }
-
   function show() {
-    const found = Plan.options(data, s, v), { pick, own, cheap, all } = found;
-    $("pick").textContent = Plan.name(pick);
-    $("why").textContent = why(pick, found) + maker(pick);
-    $("warn").textContent = warning(pick);
-    $("basis").textContent = split(pick) + basis();
-    $("warn").hidden = !warning(pick);
-    $("facts").replaceChildren(...facts(pick));
-
-    const others = [];
-    const no = `If no AI company may receive ${s.text}`, low = "If a low price matters more than strength";
-    if (own && own !== pick) others.push([own === cheap ? `${no}, or a low price matters more than strength` : no, own]);
-    if (cheap !== pick && cheap !== own) others.push([low, cheap]);
-    $("others").replaceChildren(...others.map(([title, o]) => option(title, o, pick)));
-    $("busy").replaceChildren(...busy(found));
+    const found = Plan.conclusion(data, s, v), { pick, service, all } = found;
+    $("answer").replaceChildren(conclusionRow(data, s, v));
+    $("basis").textContent = basis();
+    $("offers").tBodies[0].replaceChildren(...offers(found));
+    $("maker").textContent = maker(found);
+    $("summed").textContent = service ? service.model : "";
+    $("sum").tBodies[0].replaceChildren(...(service ? sum(service) : []));
+    $("range").textContent = range(all);
 
     s.jobs.forEach((job, i) => {
       const each = Plan.each(s, v, i);
@@ -146,7 +127,7 @@
       const fit = !o.home ? `Not in ${s.country}, or not confirmed` : o.strong ? "Yes" : o.strong === null ? "No score, so unknown" : "Weaker than you ask for";
       return make("tr", {}, make("th", { className: "name" }, `${o.model}${o.kind === "own" ? `, ${o.precision}` : ""}`,
         make("small", {}, o.kind === "own" ? `${o.servers} rented ${o.gpu} server${o.servers > 1 ? "s" : ""} at ${o.seller}` : `Run by ${o.seller}`)),
-      make("td", {}, Plan.money(o.cost), s.extra && o.strong === false ? make("small", {}, s.extra) : ""), make("td", {}, like(o) ?? "no score yet"),
+      make("td", {}, Plan.price(o, s).amount.replace(/^(About|At least) /, ""), Plan.minimum(o, s) ? make("small", {}, s.extra) : ""), make("td", {}, like(o) ?? "no score yet"),
       make("td", {}, o === pick ? make("b", { className: "good" }, "✓ Our answer") : fit));
     }));
   }

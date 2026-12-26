@@ -1,0 +1,19 @@
+<section id="cost">
+  <h2>Cost beside strength</h2>
+  <p>Right costs more, up finishes more. The numbers on the left say how many more of 100 agent tasks a model finishes than $minimum, which is 0.</p>
+  <p class="legend"><span class="keep"><i class="open"></i> Open model, as a service</span> <span class="keep"><i class="rented"></i> $model on a GPU you rent</span> <span class="keep"><i class="frontier"></i> Frontier model, as a service</span></p>
+  <div class="wide">$chart</div><div class="phone">$phone<p class="note">$few of $all models. The table below has all of them.</p></div>
+  <ul class="dots">$points</ul>
+  <details><summary>The numbers in this chart, and where they come from</summary>
+    $table
+    <p class="note"><b>Cost:</b> one step is one turn of an agent in our own test. It reads $input tokens, $again of them again, and writes $output. We multiply that by each seller's price: $sellers. For the server you rent, we divide its monthly cost by the steps it finished with $agents agents at once. The prices leave out staff time. Models that think longer write more than our steps do, so the strongest ones cost more than shown.</p>
+    <p class="note"><b>Finished tasks:</b> a task counts when the person who asked for it says so. The thin line is the margin of error. Calculated from <a href="$finished">Arena's scores for finished tasks</a> of $finished_day (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), measured on the full models and mostly with the most thinking allowed. We run a smaller file with thinking off or low, so expect less from a server you rent.</p>
+  </details>
+</section>
+<section id="busy">
+  <h2>Where renting becomes cheaper</h2>
+  <p>A server you rent costs the same day and night. Ours, with $model on one $gpu, costs [[$monthly a month|month]] and can finish about $capacity steps. This is how busy it must be before it costs less than each service. One agent that never stops takes about $one steps a month. Below each name: how many more or fewer of 100 agent tasks $model finishes. A difference of a few tasks can be chance.</p>
+  <ul class="busy">$rows</ul>
+  <p><b>Why can a service cost less than a GPU of your own?</b> The seller fills each GPU with the work of many customers, and yours waits whenever your own work stops. Even a full server lost to a service with the same model in our sums. We don't know what the sellers' own costs are, or whether they sell below them, so check these prices again before you decide.</p>
+  <p><a href="$run/index.html">The test behind these numbers</a></p>
+</section>

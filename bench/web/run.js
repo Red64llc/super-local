@@ -94,32 +94,6 @@
     $("pace").replaceChildren(...rows, line);
   }
 
-  // ---- the cost ----
-
-  function cost() {
-    const raw = 10 ** (3 + $("volume").value / 30); // from 1,000 to 10 million
-    const step = 10 ** (Math.floor(Math.log10(raw)) - 1);
-    const volume = Math.round(raw / step) * step;
-    $("replies").textContent = volume.toLocaleString("en-US");
-    $("volume").setAttribute("aria-valuetext", `${volume.toLocaleString("en-US")} replies a month`);
-    const servers = Math.ceil(volume / data.capacity);
-    const rows = [
-      { name: "A server you rent", note: servers === 1 ? "1 server" : `${servers} servers`, usd: servers * data.monthly, own: true },
-      ...data.hosted.map((h) => ({
-        name: h.name, usd: h.reply * volume,
-        note: h.from === "never" ? "always cheaper than renting" : `renting is cheaper ${h.from} replies`,
-      })),
-    ];
-    const most = Math.max(...rows.map((r) => r.usd)), least = Math.min(...rows.map((r) => r.usd));
-    $("cost").replaceChildren(...rows.map((r) => {
-      const bar = make("i");
-      bar.style.width = `${(r.usd / most) * 100}%`;
-      const usd = r.usd.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: r.usd < 10 ? 2 : 0 });
-      const names = [r.own ? "own" : "", r.usd === least ? "least" : ""].join(" ");
-      return make("div", { className: names }, make("span", {}, r.own ? explain(r.name, data.words.own) : r.name, make("small", {}, r.note)), bar, make("b", {}, usd));
-    }));
-  }
-
   // ---- start ----
 
   if (levels.length) {
@@ -135,13 +109,5 @@
     $("levels").remove();
     document.querySelector(".feel").remove();
     $("pace").textContent = "Not measured in this run.";
-  }
-  if (data.capacity) {
-    $("volume").addEventListener("input", cost);
-    cost();
-  } else {
-    $("volume").remove();
-    document.querySelector(".volume").remove();
-    $("cost").textContent = "Not calculated, because no crowd was served within the limits.";
   }
 }
