@@ -1,0 +1,16 @@
+{
+  "_comment": "Old super-local page (path inside site/) -> new canonical URL on red64.io. Run pages live at /gpu-vs-api/<run-slug>/. Every target must return HTTP 200 on https://red64.io before enabling.",
+  "pages": {
+    "index.html": "https://red64.io/gpu-vs-api/",
+    "compare/index.html": "https://red64.io/gpu-vs-api/compare/",
+    "open-models/index.html": "https://red64.io/gpu-vs-api/open-models/",
+    "fix-tickets/index.html": "https://red64.io/gpu-vs-api/fix-tickets/",
+    "migrate-code/index.html": "https://red64.io/gpu-vs-api/migrate-code/",
+    "company-brain/index.html": "https://red64.io/gpu-vs-api/company-brain/",
+    "us-l40s-qwen3.8-llamacpp-4bit-ce7b4857/index.html": "https://red64.io/gpu-vs-api/us-l40s-qwen3.8-llamacpp-4bit-ce7b4857/",
+    "us-l40s-qwen3.8-llamacpp-4bit-fd11e5b9/index.html": "https://red64.io/gpu-vs-api/us-l40s-qwen3.8-llamacpp-4bit-fd11e5b9/",
+    "us-l40s-qwen3.8-llamacpp-8bit-e0f70e27/index.html": "https://red64.io/gpu-vs-api/us-l40s-qwen3.8-llamacpp-8bit-e0f70e27/",
+    "us-l40s-qwen4-llamacpp-4bit-c2703097/index.html": "https://red64.io/gpu-vs-api/us-l40s-qwen4-llamacpp-4bit-c2703097/"
+  },
+  "fallback": "https://red64.io/gpu-vs-api/"
+}
