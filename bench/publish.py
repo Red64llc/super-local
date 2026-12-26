@@ -629,6 +629,10 @@ def scenario_page(key, data, url):
     )
 
 
+def difference(tasks):
+    return f"{abs(tasks)} {'more' if tasks > 0 else 'fewer'} task{'' if abs(tasks) == 1 else 's'}"
+
+
 def lessons(best, offers, finished, minimum):
     """What the chart shows, in words. tests/test_costs.py fails when a new result or price makes one of them untrue."""
     by_name = {o["model"]: o for o in offers}
@@ -636,9 +640,9 @@ def lessons(best, offers, finished, minimum):
     out = [
         f"<b>A small frontier model costs about the same as our best rented server.</b> {e(minimum)} costs "
         f"${small['usd']:.2f} for {costs.STEPS:,} steps. The server costs ${best['usd']:.2f}, but only if it works day and night.",
-        f"<b>The strongest models cost far more, and finish more.</b> {e(strong['model'])} costs about "
-        f"{strong['usd'] / best['usd']:.0f} times as much as the full server, and finishes about "
-        f"{open_models.more(finished, strong['model'], best['model'])} more of 100 tasks.",
+        f"<b>The strongest models cost far more, and get more tasks done.</b> {e(strong['model'])} costs about "
+        f"{strong['usd'] / best['usd']:.0f} times as much as the full server, and users confirmed "
+        f"about {open_models.more(finished, strong['model'], best['model'])} more tasks out of 100 with it.",
     ]
     if same:
         out.append(
@@ -648,19 +652,28 @@ def lessons(best, offers, finished, minimum):
     return "".join(f"<li>{text}</li>" for text in out)
 
 
-def how_busy(best, offers, finished):
-    """For each service: how busy the rented server must be to cost less, and what its model finishes less, or more."""
+def how_busy(best, offers, listed):
+    """For each service: from how many steps the rented server costs less, and how many tasks users confirmed with its model."""
+    finished, day = listed["finished"]["scores"], listed["finished"]["date"]
+    source = f'<a href="{e(listed["finished"]["source"])}">Arena</a>, {e(day)}'
     rows = []
     for o in sorted(offers, key=lambda o: -o["usd"]):
         steps = costs.turn(best, o)
         share = steps / best["capacity"] * 100 if steps else 100
-        said = "<b>Never</b><small>costs less than a full server</small>"
+        said = "<b>Renting is never cheaper</b><small>not even when the server does all it can</small>"
         if steps:
             busy = "less than 1%" if share < 1 else f"{share:.0f}%"
-            said = f"<b>{busy} busy</b><small>from {report.number(round(steps, -3))} steps a month</small>"
+            said = (
+                f"<b>Renting is cheaper above {report.number(round(steps, -3))} steps a month</b>"
+                f"<small>{busy} of what the server can do</small>"
+            )
         less = open_models.more(finished, best["model"], o["model"])
-        many = f"{abs(less)} {'more' if less > 0 else 'fewer'}" if less else "as many tasks"
-        note = "the same model" if o["model"] == best["model"] else f"The rented model finishes {many}"
+        many = f"{difference(less)} out of 100" if less else "as many tasks"
+        note = (
+            "the same model"
+            if o["model"] == best["model"]
+            else (f"With {e(best['model'])}, users confirmed {many} ({source})")
+        )
         rows.append(
             f'<li class="{"" if steps else "never"}"><span>{e(o["model"])}<small>{note}</small></span>'
             f'<i style="--share:{share:.1f}%"></i><span>{said}</span></li>'
@@ -717,9 +730,9 @@ def cost_and_strength(columns, published):
         "costs.html",
         **charts(best, offers, listed),
         points=lessons(best, offers, finished, minimum),
-        table=table(["Model", "Who runs it", f"{costs.STEPS:,} steps", "Finished tasks"], rows),
+        table=table(["Model", "Who runs it", f"{costs.STEPS:,} steps", "Confirmed tasks"], rows),
         minimum=e(minimum),
-        rows=how_busy(best, offers, finished),
+        rows=how_busy(best, offers, listed),
         model=e(best["model"]),
         gpu=e(best["gpu"]),
         run=e(best["slug"]),
@@ -793,7 +806,7 @@ def comparison_page(columns, older, url):
 
 
 def ranges(finished, names, minimum, groups):
-    """How many more tasks out of 100 each model finishes than `minimum`, with its margin of error, on one marked scale."""
+    """How many more tasks out of 100 users confirmed for each model than for `minimum`, with the margin of error, on a scale."""
     base, step = finished[minimum]["score"], 10
     shown = sorted(names, key=lambda model: -finished[model]["score"])
     points = {model: {k: (finished[model][k] - base) * 100 for k in ("low", "score", "high")} for model in shown}
@@ -846,12 +859,8 @@ def open_models_page(columns, limits, url):
     def score(model):
         s = scores[model]
         tasks = open_models.more(finished, model, minimum)
-        many = (
-            f"about {abs(tasks)} {'more' if tasks > 0 else 'fewer'} of 100 tasks than" if tasks else "as many tasks as"
-        )
-        return (
-            f"Finishes {many} {minimum}. Overall score {s['score']:,.0f}, between {s['low']:,.0f} and {s['high']:,.0f}"
-        )
+        many = f"about {difference(tasks)} out of 100 than" if tasks else "as many tasks as"
+        return f"Users confirmed {many} with {minimum}. Overall score {s['score']:,.0f}, between {s['low']:,.0f} and {s['high']:,.0f}"
 
     def weaker(model):
         return f"Weaker at agent work. {score(model)}" if model in scores else "No score for agent work yet"
@@ -865,8 +874,9 @@ def open_models_page(columns, limits, url):
     title = "Which open models come close to frontier models?"
     text = (
         f"{len(found)} open models do agent work about as well as {minimum}, a small model from a frontier lab, or better. "
-        f"Out of 100 tasks, the best of them, {best}, finishes about {open_models.more(finished, best, minimum)} more than "
-        f"{minimum}. The best frontier model here, {top}, finishes about {open_models.more(finished, top, minimum)} more."
+        f"Out of 100 tasks, users confirmed about {open_models.more(finished, best, minimum)} more with the best of "
+        f"them, {best}, than with {minimum}. With the best frontier model here, {top}, they confirmed about "
+        f"{open_models.more(finished, top, minimum)} more."
     )
     groups = (
         dict.fromkeys(listed["weaker"], "weaker") | dict.fromkeys(found, "open") | dict.fromkeys(frontier, "frontier")

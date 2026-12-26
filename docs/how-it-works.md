@@ -76,8 +76,8 @@ prices. Each one opens a page with the reasons, where the numbers can be changed
 [`config/scenarios.json`](../config/scenarios.json): a new one needs no code. `conclusion` in `bench/web/plan.js` holds the
 rule for "Stay", "Not proven yet" and "Rent".
 
-Below that, the first page shows the cost of 1,000 agent steps beside the tasks each model finishes, and how busy a rented
-server must be to cost less (`bench/costs.py`). The prices are in [`config/published.json`](../config/published.json).
+Below that, the first page shows the cost of 1,000 agent steps beside the tasks that users confirmed for each model, and from how
+many steps a month a rented server costs less (`bench/costs.py`). The prices are in [`config/published.json`](../config/published.json).
 
 A second page compares every setup. You can filter and sort, and the address keeps your choices, so a link shows others the
 same view. A filter appears only when the setups differ in it.

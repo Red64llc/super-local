@@ -2,7 +2,7 @@
 
 The unit is one step of an agent, with the length we measured in our own test (config/workloads.json, `agents`). A rented
 server costs the same day and night, so its price for a step depends on how busy it is. Everything here is calculated from
-the results, config/published.json and Arena's count of finished tasks in config/open-models.json.
+the results, config/published.json and Arena's count of confirmed tasks in config/open-models.json.
 """
 
 import html
@@ -48,7 +48,7 @@ def step_price(price, level):
 
 
 def services(published, level, finished):
-    """The cheapest seller of each model that has a public count of finished tasks. The cheapest first."""
+    """The cheapest seller of each model that has a public count of confirmed tasks. The cheapest first."""
     best = {}
     for p in published["prices"]:
         model, usd = p.get("same_as", p["model"]), step_price(p, level)
@@ -117,7 +117,7 @@ def place(points, size, taken):
 
 
 def scatter(points, *, wide, tall, steps, prices, marks, compare):
-    """Cost to the right on a scale where each step multiplies, finished tasks upward, both with their numbers.
+    """Cost to the right on a scale where each step multiplies, confirmed tasks upward, both with their numbers.
 
     `marks` are the `prices` that get a number. `points`: lines (the name), usd, low, score, high (tasks out of 100), kind
     (a class in style.css), and `idle`, the cost of a rented server that is busy only a tenth of the time."""
@@ -132,7 +132,7 @@ def scatter(points, *, wide, tall, steps, prices, marks, compare):
 
     out = [
         f'<svg class="scatter" viewBox="0 0 {wide} {tall}" role="img" aria-label="Cost of {STEPS:,} agent steps beside the '
-        'tasks each model finishes. The table below has the same numbers.">'
+        'tasks that users confirmed for each model. The table below has the same numbers.">'
     ]
     for t in steps:
         out.append(f'<path class="{"zero" if t == 0 else "grid"}" d="M{left} {y(t):.1f}H{wide - right}"/>')

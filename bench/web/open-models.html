@@ -13,11 +13,11 @@ $meta
 </header>
 <main>
 <section>
-  <h2>How many more tasks do they finish?</h2>
-  <p>Out of 100 agent tasks, compared with $minimum. For example, +10 means 10 more finished tasks. A task counts as finished when the person who asked for it says so.</p>
+  <h2>How many more tasks do users confirm?</h2>
+  <p>Out of 100 agent tasks, compared with $minimum. For example, +10 means that users confirmed 10 more tasks as complete. Arena asks users "Did this complete your task?", and only a yes counts. No answer counts as no.</p>
   <p class="legend"><span class="keep"><i class="open"></i> Open model</span> <span class="keep"><i class="frontier"></i> Frontier model, only as a service</span> <span class="keep"><i class="weaker"></i> Weaker models, to compare</span></p>
   $ranges
-  <p class="note">The dot is the best estimate, and the bar is its margin of error. Where two bars overlap, the order may be chance. Arena publishes only differences, so we can't say how many of the 100 tasks each model finishes. Calculated from <a href="$finished">Arena's scores for finished tasks</a> of $finished_day (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p>
+  <p class="note">The dot is the best estimate, and the bar is its margin of error. Where two bars overlap, the order may be chance. Arena publishes only differences, so we can't say how many of the 100 tasks were confirmed for each model. Calculated from <a href="$finished">Arena's scores for confirmed tasks</a> of $finished_day (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p>
 </section>
 <section>
   <h2>The models we want to test</h2>
@@ -32,7 +32,7 @@ $meta
 <section>
   <h2>What "close" means here</h2>
   <ul class="plain">
-    <li><b>The rule:</b> the model's overall score for agent work is at least that of $minimum, within the margin of error. That score counts finished tasks, and also how pleased people are, how often they must correct the model, and how well it uses tools. We chose this rule. A stricter one, such as Claude Sonnet, would leave the list empty.</li>
+    <li><b>The rule:</b> the model's overall score for agent work is at least that of $minimum, within the margin of error. That score counts confirmed tasks, and also how pleased people are, how often they must correct the model, and how well it uses tools. We chose this rule. A stricter one, such as Claude Sonnet, would leave the list empty.</li>
     <li><b>Why agent work:</b> it is the hardest of the jobs we look at, such as rewriting old code or fixing tickets.</li>
     <li><b>We don't test strength ourselves.</b> Others measured the full models, mostly with the most thinking allowed. Our own setups run smaller files with thinking off or low, so expect less.</li>
     <li><b>Close in strength is not cheaper.</b> A large open model needs a large server, which costs the same day and night.</li>

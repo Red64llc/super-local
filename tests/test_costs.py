@@ -46,7 +46,14 @@ def test_the_words_on_the_page_are_true_for_the_published_results():
     assert "$" + "{" not in page
     assert "[[" not in page
     assert page.count('<li class="never">') == 1
-    assert re.search(r"Claude Sonnet 5\.6<small>The rented model finishes 16 fewer</small>", page)
+    rows = re.findall(r"<li class=.*?</li>", page)
+    sonnet = next(row for row in rows if "<span>Claude Sonnet 5.6<" in row)
+    assert "With Qwen4 35B-A3B, users confirmed 16 fewer tasks out of 100 (<a href=" in sonnet
+    assert f"Arena</a>, {LISTED['finished']['date']})" in sonnet
+    assert "Renting is cheaper above 61,000 steps a month</b><small>5% of what the server can do" in sonnet
+    assert any("users confirmed as many tasks (" in row for row in rows)
+    assert any("users confirmed 1 more task out of 100" in row for row in rows)
+    assert "Renting is never cheaper" in next(row for row in rows if 'class="never"' in row)
 
 
 def test_no_name_covers_another():
