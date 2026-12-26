@@ -13,26 +13,38 @@ $meta
 </header>
 <main>
 <section>
-  <h2>How many more tasks do they finish?</h2>
-  <p>Out of 100 agent tasks, compared with $minimum. For example, +10 means 10 more finished tasks. A task counts as finished when the person who asked for it says so.</p>
+  <h2>How close do open models come at agent work?</h2>
+  <p>Out of 100 agent tasks, compared with $against. For example, −$example for $best means that users confirmed $example fewer tasks as complete. Arena asks users "Did this complete your task?", and only a yes counts. No answer counts as no.</p>
   <p class="legend"><span class="keep"><i class="open"></i> Open model</span> <span class="keep"><i class="frontier"></i> Frontier model, only as a service</span> <span class="keep"><i class="weaker"></i> Weaker models, to compare</span></p>
   $ranges
-  <p class="note">The dot is the best estimate, and the bar is its margin of error. Where two bars overlap, the order may be chance. Arena publishes only differences, so we can't say how many of the 100 tasks each model finishes. Calculated from <a href="$finished">Arena's scores for finished tasks</a> of $finished_day (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p>
+  <p class="note">The dot is the best estimate, and the bar is its margin of error. Where two bars overlap, the order may be chance. Arena publishes only differences, so we can't say how many of the 100 tasks were confirmed for each model. Calculated from <a href="$finished">Arena's scores for confirmed tasks</a> of $finished_day (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p>
+</section>
+<section>
+  <h2>And at coding and reasoning?</h2>
+  <h3>Fixing tickets in code you already have</h3>
+  <p><a href="https://swe-rebench.com/">SWE-rebench</a> measures this. It gives models real problems from public projects, most recently 100 from July to October 2026. It covers four models of our list: DeepSeek V4.1 Flash, GLM-5.4, Kimi K3.1 Pro and Qwen4 35B-A3B. All four fix clearly fewer problems than GPT-6.3 Astra there. Claude Opus 5.6, Claude Sonnet 5.6 and Gemini 4 Carbon have no score yet. The other models of our list have none for these problems either.</p>
+  <h3>Migrating old code</h3>
+  <p><a href="https://www.vals.ai/benchmarks/code-migration-v1-1">Vals AI</a> measures this: rewriting a program in another language, including COBOL to Java. GPT-6.3 Astra leads there. The best open models, DeepSeek V4.1 Flash (its October version) and Mistral 5 Flash, are clearly behind it, but ahead of $minimum. Claude Opus 5.6, Claude Sonnet 5.6 and Gemini 4 Carbon have no score yet. We found no test of Delphi.</p>
+  <p class="note">Both as they were on 25 December 2026. We don't show the scores of these two tests, because we found no permission to publish them again. Follow the links to see them.</p>
+  <h3>Building web apps, and general ability</h3>
+  <p>Building web apps is only one kind of coding. General ability mixes many tests, such as mathematics, science, coding and reasoning, so it is not a score for reasoning alone. We found no score for reasoning alone that covers these models and that we may show.</p>
+  <div class="scroll"><table class="versus models"><thead><tr><th class="name">Model</th><th>[[Building web apps|webapps]]</th><th>[[General ability|general]]</th></tr></thead><tbody>$work</tbody></table></div>
 </section>
 <section>
   <h2>The models we want to test</h2>
   <p>$over of these $count need a server that costs more than our limit of $limit for one test. Being on this list starts no test.</p>
-  <div class="scroll"><table class="versus models"><thead><tr><th class="name">Model</th><th>[[Overall, at agent work|agentwork]]</th><th>[[Server it needs|oneserver]]</th><th>[[One test, at most|onetest]]</th><th>Our test</th><th>[[License|openlicense]]</th></tr></thead><tbody>$rows</tbody></table></div>
+  <div class="scroll"><table class="versus models"><thead><tr><th class="name">Model</th><th>[[Tasks users confirm, out of 100|agentwork]]</th><th>[[Server it needs|oneserver]]</th><th>[[One test, at most|onetest]]</th><th>Our test</th><th>[[License|openlicense]]</th></tr></thead><tbody>$rows</tbody></table></div>
   <h3>Close for chat only, as far as we know</h3>
   <p>We looked up only these, so other open models may belong here too.</p>
-  <div class="scroll"><table class="versus models"><thead><tr><th class="name">Model</th><th>Where it is close</th><th>[[Server it needs|oneserver]]</th><th>[[One test, at most|onetest]]</th><th>Our test</th><th>[[License|openlicense]]</th></tr></thead><tbody>$chat</tbody></table></div>
+  <div class="scroll"><table class="versus models"><thead><tr><th class="name">Model</th><th>Close to $minimum at</th><th>[[Server it needs|oneserver]]</th><th>[[One test, at most|onetest]]</th><th>Our test</th><th>[[License|openlicense]]</th></tr></thead><tbody>$chat</tbody></table></div>
   <p><b>Announced, not on the list yet:</b> $promised. Their makers promised to release the model files. We found no files by $promised_day.</p>
-  <p class="note">Overall scores: $credits. Sizes, licenses and servers: the links in the table, read $read_on. Prices: <a href="$prices">Runpod</a>, read $prices_day, as the price of one GPU times their number. We didn't check whether that many are free to rent. The largest models may take longer than an hour to load.</p>
+  <p class="note">Scores: $credits. Sizes, licenses and servers: the links in the table, read $read_on. Prices: <a href="$prices">Runpod</a>, read $prices_day, as the price of one GPU times their number. We didn't check whether that many are free to rent. The largest models may take longer than an hour to load.</p>
 </section>
 <section>
   <h2>What "close" means here</h2>
   <ul class="plain">
-    <li><b>The rule:</b> the model's overall score for agent work is at least that of $minimum, within the margin of error. That score counts finished tasks, and also how pleased people are, how often they must correct the model, and how well it uses tools. We chose this rule. A stricter one, such as Claude Sonnet, would leave the list empty.</li>
+    <li><b>Why $minimum is the entry level:</b> it is a small model from a frontier lab, and only the minimum for being on this list. No open model we found reaches the strong frontier models at agent work, so a stricter minimum, such as Claude Sonnet 5.6, would leave the list empty. We chose this rule.</li>
+    <li><b>How a model gets on the list:</b> Arena's overall score for agent work is at least that of $minimum, within the margin of error. That score counts confirmed tasks, and also how pleased people are, how often they must correct the model, and how well it uses tools.</li>
     <li><b>Why agent work:</b> it is the hardest of the jobs we look at, such as rewriting old code or fixing tickets.</li>
     <li><b>We don't test strength ourselves.</b> Others measured the full models, mostly with the most thinking allowed. Our own setups run smaller files with thinking off or low, so expect less.</li>
     <li><b>Close in strength is not cheaper.</b> A large open model needs a large server, which costs the same day and night.</li>

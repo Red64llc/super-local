@@ -30,12 +30,11 @@ def test_words_say_no_more_than_the_scores():
         "small": (10, 12, 14), "big": (30, 32, 34), "near": (13, 15, 17), "between": (20, 22, 24), "top": (31, 33, 35),
         "under": (5, 7, 9),
     }.items()}  # fmt: skip
-    frontier = ["small", "big"]
     assert not open_models.at_least(scores, "under", "small")
     assert not open_models.at_least(scores, "no score", "small")
-    assert open_models.beside(scores, scores, "near", "small", frontier) == "About as strong as small"
-    assert open_models.beside(scores, scores, "between", "small", frontier) == "Stronger than small, weaker than big"
-    assert open_models.beside(scores, scores, "top", "small", frontier) == "Stronger than small"
+    assert open_models.at_least(scores, "near", "small")
+    tasks = {"open": {"score": 0.10}, "ahead": {"score": 0.22}, "behind": {"score": 0.07}}
+    assert open_models.gaps(tasks, "open", ["ahead", "behind"]) == {"ahead": -12, "behind": 3}
 
 
 def test_the_chart_counts_tasks_from_the_model_we_compare_with(results, site):  # noqa: F811
@@ -45,15 +44,23 @@ def test_the_chart_counts_tasks_from_the_model_we_compare_with(results, site):  
     assert open_models.more(finished, "Claude Opus 5.6", "Claude Haiku 5.5") == 20  # 0.209 - 0.012
     text = publish.build()[0].parent.joinpath("open-models", "index.html").read_text()
     chart = re.search(r'<ul class="ranges".*?</ul>', text, re.DOTALL)[0]
-    assert [re.search(r"<b>(.+?)</b></li>", li)[1] for li in re.findall(r"<li.*?</li>", chart) if "Haiku" in li] == [
+    assert [re.search(r"<b>(.+?)</b></li>", li)[1] for li in re.findall(r"<li.*?</li>", chart) if "Opus 5.6" in li] == [
         "0"
     ]
-    assert re.findall(r'<b style="left:[\d.]+%">(.+?)</b>', chart) == ["\u221220", "\u221210", "0", "+10", "+20", "+30"]
+    assert re.findall(r'<b style="left:[\d.]+%">(.+?)</b>', chart) == [
+        "\u221240",
+        "\u221230",
+        "\u221220",
+        "\u221210",
+        "0",
+        "+10",
+    ]
 
 
-def test_the_page_would_need_new_words_if_an_open_model_reached_sonnet():
+def test_the_page_would_need_new_words_if_an_open_model_reached_a_strong_one():
     found, _ = open_models.close(LISTED, STRENGTH)
-    assert max(SCORES[name]["high"] for name in found) < SCORES["Claude Sonnet 5.6"]["low"]
+    for scores in (SCORES, LISTED["finished"]["scores"]):
+        assert max(scores[name]["high"] for name in found) < min(scores[name]["low"] for name in LISTED["strong"])
 
 
 def test_the_page(results, site):  # noqa: F811
@@ -69,7 +76,18 @@ def test_the_page(results, site):  # noqa: F811
     assert "$27" in large
     assert "Over our limit of $9.50" in large
     assert "<td>unknown</td>" in row(text, "Mistral Large 4")
-    assert "No score for agent work yet" in row(text, "Gemma 4 31B")
+    best = row(text, "DeepSeek V4.1 Flash")
+    for tasks, name in (
+        (12, "Claude Opus 5.6"),
+        (15, "GPT-6.3 Astra"),
+        (10, "Gemini 4 Carbon"),
+        (10, "Claude Sonnet 5.6"),
+    ):
+        assert f"<b>{tasks} fewer</b> than {name}" in best
+    assert "Haiku" not in best  # only the minimum for the list, not what we compare with
+    coding = re.search(r"And at coding and reasoning.*?</section>", text, re.DOTALL)[0]
+    assert "no score yet" in next(r for r in re.findall(r"<tr.*?</tr>", coding) if "Claude Sonnet 5.6" in r)
+    assert "29 of 100 votes" in next(r for r in re.findall(r"<tr.*?</tr>", coding) if "DeepSeek V4.1 Flash" in r)
     for linking in (first, first.parent / "compare" / "index.html"):
         assert "open-models/index.html" in linking.read_text()
 

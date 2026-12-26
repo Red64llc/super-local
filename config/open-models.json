@@ -9,6 +9,12 @@
     "Claude Opus 5.6",
     "GPT-6.3 Astra"
   ],
+  "strong": [
+    "Claude Opus 5.6",
+    "GPT-6.3 Astra",
+    "Gemini 4 Carbon",
+    "Claude Sonnet 5.6"
+  ],
   "also": [
     "chat",
     "french"
