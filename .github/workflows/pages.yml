@@ -26,6 +26,8 @@ jobs:
       - run: uv run bench site --no-open --url "$URL"
         env:
           URL: ${{ steps.pages.outputs.base_url }}
+      - name: Write the JSON export that LLM Ranker reads
+        run: uv run python -m bench.export_json
       - name: Take the picture that a shared link shows
         run: |
           find site -name index.html | while read -r page; do
